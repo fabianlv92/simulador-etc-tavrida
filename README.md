@@ -1,0 +1,57 @@
+# Simulador ETC Tavrida
+
+Simulador 3D para practicar la operación del reconectador Tavrida (gabinete RC5_4) en una red de distribución. Corre en el navegador, en computadora o celular, sin instalar nada.
+
+## Qué se practica
+
+Antes de cada maniobra hay que repetir la orden del despachante y tildar los 11 puntos de la lista de seguridad. Después se trabaja con el operador en la ruta: leer el número y el indicador, usar la pértiga, subir la escalera, abrir el gabinete, tocar los botones, mover las llaves TM y conectar la computadora por USB.
+
+| Misión | Procedimiento |
+| --- | --- |
+| Leer la posición real | Indicador de posición mecánica |
+| Abrir y cerrar en forma local | Manipulación básica del controlador |
+| Bloquear con pértiga | Apertura y bloqueo de forma local |
+| Sacar el bloqueo y cerrar | Apertura y bloqueo de forma local |
+| Cambiar al grupo 4 | Cambio de grupo de forma local |
+| Encender el controlador | Controlador apagado |
+| Probar el cierre tras una actuación | Exclusión de recierre |
+| Control congelado, método 1 | Reinicio con el botón ON/OFF |
+| Control congelado, método 2 | Reinicio con las llaves TM |
+| Conectar la computadora | Puerto USB del panel |
+
+La práctica libre permite probar todo y provocar fallas o congelamientos con «Simular».
+
+## Cómo abrirlo en una computadora
+
+El navegador no deja cargar los modelos si se abre `index.html` con doble clic. Desde esta carpeta:
+
+```
+python3 -m http.server 8000
+```
+
+y abrir <http://localhost:8000>.
+
+## Página web
+
+Se publica con GitHub Pages desde la rama `main`, carpeta raíz: <https://fabianlv92.github.io/simulador-etc-tavrida/>. Cada cambio en `main` actualiza la página a los pocos minutos.
+
+## Qué archivo cambiar
+
+| Para cambiar | Archivo |
+| --- | --- |
+| Lista de seguridad, misiones, pasos y textos de ayuda | `js/misiones.js` |
+| Comportamiento del controlador | `js/control.js` |
+| Número del poste, panel, gabinete y poste | `js/equipo.js` |
+| Operador y equipos de protección | `js/operador.js` |
+| Ruta, vehículos, cielo y vegetación | `js/mundo.js` |
+
+## Alcance
+
+Es material de práctica. No reemplaza los instructivos vigentes ni la autorización del Centro de Operación. Las pantallas del display y del programa de la computadora son una aproximación: los documentos de referencia muestran solo algunas.
+
+## Créditos
+
+- Personaje: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licencia MIT, con ropa y equipos modificados.
+- Motor 3D: [three.js](https://threejs.org), licencia MIT, copia en `vendor/`.
+- Textura de pasto: opengameart.org, a través de los ejemplos de three.js, CC BY 3.0, modificada.
+- El resto de los modelos y texturas se hizo para este simulador.

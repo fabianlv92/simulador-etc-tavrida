@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b5a3c'/%3E%3Cpath d='M18 4 8 18h7l-2 10 11-15h-7z' fill='%23ffd23f'/%3E%3C/svg%3E">
+<title>Simulador ETC Tavrida</title>
+<meta name="claude:search" content="Simulador 3D en español, parecido a un videojuego, para practicar la operación de un reconectador Tavrida con control RC5_4 en un poste de media tensión. El jugador completa una lista de seguridad, sube la escalera, abre el gabinete, aprieta los botones del panel en primera persona, usa la pértiga y resuelve diez misiones con puntaje.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Vista 3D del simulador"></canvas>
+<div id="carga"><div><h1>Simulador ETC Tavrida</h1><p id="cargaTxt">Cargando el entorno</p><div class="barra"><i id="cargaBarra"></i></div></div></div>
+
+<section id="menu" class="capa" hidden>
+  <div class="tablero">
+    <header><h1>Simulador ETC Tavrida</h1><p>Operación segura del reconectador en redes de distribución</p></header>
+    <div id="lista"></div>
+    <footer><button id="btnLibre" class="pri">Práctica libre</button><button id="btnOpc">Opciones</button><button id="btnAyuda">Controles</button></footer>
+  </div>
+</section>
+
+<section id="hud" hidden>
+  <div id="objetivo"><small id="objN"></small><b id="objT"></b><p id="objA"></p></div>
+  <div id="arribaDer"><button id="btnVista"></button><button id="btnPausa">Pausa</button></div>
+  <div id="globo" role="status"></div>
+  <div id="avisos" aria-live="polite"></div>
+  <div id="subt" aria-live="polite" hidden><b>Centro de Operación</b><span></span></div>
+  <div id="acciones"></div>
+  <div id="palanca" aria-hidden="true"><i></i></div>
+  <div id="mira" hidden></div>
+</section>
+
+<section id="seg" hidden>
+  <div class="hoja"><h2>Antes de intervenir</h2><p>Revisá y tildá cada punto. La maniobra se habilita con la lista completa.</p><ol id="segLista"></ol><button id="segOk" class="pri" disabled>Iniciar la maniobra</button></div>
+</section>
+
+<section id="modal" class="capa" hidden><div class="tarjeta" role="dialog" aria-modal="true"></div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
