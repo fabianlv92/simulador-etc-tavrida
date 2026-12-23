@@ -2,6 +2,7 @@
 // Cada línea tiene su audio en assets/voz/<quien>-<texto>.mp3. Para usar grabaciones propias, reemplazá el .mp3 con el mismo nombre
 // y poné VOZ_GRABADA en true: así el audio propio se usa siempre, aunque el navegador tenga una voz paraguaya.
 import { MISIONES } from './misiones.js';
+import { lineasDemo } from './demo.js';
 export const VOZ_GRABADA = false;
 
 const NUM = '41576';
@@ -32,7 +33,7 @@ export const AVISOS_CENTRO = ['El ETC no responde al telemando. Está en Local, 
 export const respuesta = (p, dice) => p.resp || `Recibido. ${dice}`;
 export const archivo = (quien, t) => `${quien}-${t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90)}`;
 // cómo se lee en voz alta
-export const leible = (t) => t.replace(/N°/g, 'número').replace(/41576/g, 'cuatro, uno, cinco, siete, seis').replace(/41567/g, 'cuatro, uno, cinco, seis, siete').replace(/1205/g, 'uno, dos, cero, cinco').replace(/\bETC\b/g, 'e te cé').replace(/\bSCADA\b/g, 'escada').replace(/LoadBuster/g, 'loud báster').replace(/\bfull\b/g, 'ful').replace(/Bypassear/g, 'Baipasear')
+export const leible = (t) => t.replace(/N°/g, 'número').replace(/41576/g, 'cuatro, uno, cinco, siete, seis').replace(/41567/g, 'cuatro, uno, cinco, seis, siete').replace(/1205/g, 'uno, dos, cero, cinco').replace(/\bETC\b/g, 'e te cé').replace(/\bSCADA\b/g, 'escada').replace(/LoadBuster/g, 'loud báster').replace(/\bfull\b/g, 'ful').replace(/ON\/OFF/g, 'on of').replace(/\bOff\b/g, 'of').replace(/\bMALF\b/g, 'malf').replace(/\bGRP\b/g, 'ge erre pe').replace(/\bAR\b/g, 'a erre').replace(/\bUSB\b/g, 'u ese be').replace(/bypass/g, 'baipás').replace(/\bMODO\b/g, 'modo').replace(/Bypassear/g, 'Baipasear')
   .replace(/Mba'éteko/g, 'Mba éteko').replace(/Mba'éichapa/g, 'Mba éichapa').replace(/Iporãnte/g, 'Iporánte').replace(/Iporã, ha nde/g, 'Iporá, ja ndé').replace(/[“”]/g, '');
 
 export function lineas() { // lista completa, para generar o revisar los audios
@@ -42,5 +43,6 @@ export function lineas() { // lista completa, para generar o revisar los audios
   const orden = (o) => { a('centro', o.orden); a('operador', o.repite[o.bien]); }; ORDEN_LIBRE.forEach(orden);
   for (const m of MISIONES) { orden(m); for (const p of m.pasos) { if (p.orden) orden(p.orden); if (!p.radio) continue; if (p.pregunta) { p.pregunta.op.forEach((t) => a('operador', t)); a('centro', p.pregunta.voz); } else a('operador', p.dice);
     for (const d of p.dice ? [p.dice] : p.resp ? [''] : [`ETC N° ${NUM} cerrado.`, `ETC N° ${NUM} abierto.`]) a('centro', respuesta(p, d)); } }
+  lineasDemo().forEach((t) => a('instructor', t));
   return [...L].map(([f, [q, t]]) => ({ f, q, t, v: leible(t) }));
 }

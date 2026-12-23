@@ -48,7 +48,8 @@ export class Operador {
     for (const n of ['ropa', 'cara', 'manos', 'zapatos', 'casco']) { const m = M(n); m.metalness = 0; for (const t of [m.map, m.normalMap]) if (t) { t.anisotropy = 12; } }
     conDetalle(M('ropa'), { tela: 'fino_tela', jean: 'fino_jean', rep: 62, rep2: 54, color: 0.34, relieve: 0.75 });
     conDetalle(M('cara'), { tela: 'fino_piel', rep: 13, color: 0.10, relieve: 0.30, piel: true });
-    const gu = M('guantes'); gu.normalMap = cargarTex.load(new URL('../assets/fino_piel.jpg', import.meta.url).href); gu.normalMap.wrapS = gu.normalMap.wrapT = THREE.RepeatWrapping; gu.normalScale.set(0.8, 0.8); gu.normalMap.repeat.set(46, 46); gu.needsUpdate = true;
+    const gu = M('guantes'), cuero = (n) => { const t = cargarTex.load(new URL(`../assets/${n}.jpg`, import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 16); t.anisotropy = 8; return t; };
+    gu.map = cuero('guante'); gu.map.colorSpace = THREE.SRGBColorSpace; gu.normalMap = cuero('guante_n'); gu.normalScale.set(0.45, 0.45); gu.roughness = 0.72; gu.needsUpdate = true;
     M('ropa').roughness = 0.95; M('ropa').envMapIntensity = 0.75; M('cara').roughness = 1; { const r = cargarTex.load(new URL(`../assets/cara_${this.archivo === 'operador' ? 'C' : 'A'}_r.jpg`, import.meta.url).href); r.flipY = false; M('cara').roughnessMap = r; } M('cara').envMapIntensity = 0.85; M('casco').roughness = 0.32;
     this.zapNormal = M('zapatos'); this.zapElec = this.zapNormal.clone(); this.zapElec.color.set(0x3a3a3c); this.zapElec.roughness = 0.42;
     this.mix = new THREE.AnimationMixer(g.scene); this.an = {};

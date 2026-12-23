@@ -10,6 +10,7 @@ import { Operador, OJO, PIE_ARRIBA } from './operador.js';
 import { Control } from './control.js';
 import { Sonido } from './sonido.js';
 import { AZAR, CONTESTA, COMPANERO_ESCALERA, ADELANTE, PROCEDA, ORDEN_LIBRE, RADIO, respuesta } from './frases.js';
+import { Demo } from './demo.js';
 import { SEGURIDAD, MISIONES, AYUDA_BOTON } from './misiones.js';
 
 const $ = (i) => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -109,8 +110,8 @@ const radio = (t, extra) => hablar('centro', t, extra);
 function callar() { son.callar(); for (const i of ['subt', 'dichoOp', 'dichoComp']) $(i).hidden = true; }
 const pg = V();
 function ubicarGlobos() { // el globo sigue la cabeza; con la vista propia queda abajo, sobre la barra
-  for (const [i, p, propio] of [['dichoOp', op, enPrimera()], ['dichoComp', comp, false]]) {
-    const d = $(i); if (d.hidden || !p.h) continue; const w = d.offsetWidth, h = d.offsetHeight; let x = innerWidth / 2, y = innerHeight - 96, ver = true; if (propio && J.lugar === 'arriba' && innerWidth > 1000) { x = innerWidth * 0.18; y = innerHeight * 0.55; }
+  for (const [i, p, propio] of [['dichoOp', op, enPrimera()], ['dichoComp', comp, op.primera && J.lugar === 'arriba']]) {
+    const d = $(i); if (d.hidden || !p.h) continue; const w = d.offsetWidth, h = d.offsetHeight; let x = innerWidth / 2, y = innerHeight - 96, ver = true; if (propio && J.lugar === 'arriba' && innerWidth > 1000) { x = innerWidth * 0.18; y = innerHeight * (p === comp ? 0.8 : 0.55); }
     if (!propio) { p.h.Head.getWorldPosition(pg); pg.y += 0.32; pg.project(cam); ver = pg.z < 1; x = (pg.x + 1) / 2 * innerWidth; y = (1 - pg.y) / 2 * innerHeight - 22; if (!ver) { x = innerWidth / 2; y = innerHeight - 180; } }
     d.style.transform = `translate(${limitar(x - w / 2, 8, innerWidth - w - 8)}px,${limitar(y - h, 8, innerHeight - h - 30)}px)`;
   }
@@ -279,6 +280,7 @@ function revisar(dt) {
   if (p.ok(J)) { son.tilde(); if (p.orden) ordenar(p.orden); J.paso++; J.tPaso = 0; J.vistas.clear(); J.hechos = []; if (J.paso >= J.mision.pasos.length) { J.enJuego = false; esperar(3.2).then(terminar); $('objetivo').hidden = true; acciones(); } else { mostrarPaso(); acciones(); } }
 }
 function terminar() {
+  if (demo.activo) return;
   const m = J.mision, s = Math.round(mundo.reloj.value - J.t0), pts = Math.max(0, 100 - J.errores.length * 15), ant = prefs.puntos[m.id] ?? -1; if (pts > ant) { prefs.puntos[m.id] = pts; guardar(); } son.exito();
   modal((t) => {
     t.append(el('h2', J.errores.length ? 'Misión cumplida, con observaciones' : 'Misión cumplida'), el('div', `${pts} puntos`, 'puntos'), el('p', `Tiempo: ${Math.floor(s / 60)} min ${s % 60} s`)); if (J.errores.length) { const u = el('ul'); J.errores.forEach((e) => u.append(el('li', e))); t.append(u); } t.append(el('p', m.cierre));
@@ -286,9 +288,13 @@ function terminar() {
   });
 }
 function irMenu() {
+  demo.detener(); cerrarModal(); J.fijo = false;
   J.enJuego = false; J.mision = null; J.libre = false; $('hud').hidden = true; $('seg').hidden = true; reiniciarEscena(); control.reiniciar(); op.equipar({ casco: true, lentes: false, guantes: true, zapaton: true, cinturon: true, radio: true }); verCompanero(true); eq.senal.visible = true; eq.anim.escalera = 1; J.escMeta = 1; eq.ponerEscalera(1); op.g.position.set(1.9, 0, 2.2); op.g.rotation.y = 0.5; J.foco = 'menu'; C.corte = true; $('menu').hidden = false; listar();
 }
+let verDemo = false; for (const [i, d] of [['pesPrac', false], ['pesDemo', true]]) $(i).onclick = () => { verDemo = d; listar(); };
 function listar() {
+  $('pesPrac').setAttribute('aria-selected', String(!verDemo)); $('pesDemo').setAttribute('aria-selected', String(verDemo)); $('pesTxt').textContent = verDemo ? 'El operador hace solo toda la maniobra y se explica cada paso con la norma que lo respalda.' : 'Elegí una misión y hacela vos.'; $('btnLibre').hidden = verDemo;
+  if (verDemo) { const f = (t, s, d, fn) => { const b = document.createElement('button'); b.append(el('b', t), el('small', s), el('span', d)); b.onclick = fn; return b; }; $('lista').replaceChildren(f('Ver todas seguidas', `Las ${MISIONES.length} maniobras, una detrás de otra`, 'Ver', () => demo.ver(MISIONES[0], true)), ...MISIONES.map((m) => f(m.titulo, m.tema, 'Ver', () => demo.ver(m)))); return; }
   $('lista').replaceChildren(...MISIONES.map((m) => { const b = document.createElement('button'), p = prefs.puntos[m.id]; b.append(el('b', m.titulo), el('small', m.tema), el('span', p == null ? 'Pendiente' : `${p} puntos`)); b.onclick = () => elegir(m); return b; }));
 }
 $('btnLibre').onclick = () => elegir(null);
@@ -306,6 +312,8 @@ function controles() {
   modal((t) => { t.append(el('h2', 'Controles')); const d = el('dl'); for (const [a, b] of tactil ? [['Caminar', 'Palanca de la izquierda'], ['Mirar', 'Arrastrar sobre la imagen'], ['Acercar', 'Juntar o separar dos dedos'], ['Tocar', 'Un toque sobre el botón, la llave o la puerta']] : [['W A S D', 'Caminar. Con Shift, más rápido'], ['Mouse', 'Arrastrar para mirar, rueda para acercar'], ['Clic', 'Tocar un botón, una llave o la puerta'], ['V', 'Cambiar entre tus ojos y la vista de afuera'], ['E, Q, 1, 2, 3, R', 'Acciones de la barra de abajo'], ['T', 'Mostrar u ocultar la lista de teclas'], ['Esc', 'Pausa']]) d.append(el('dt', a), el('dd', b)); t.append(d, boton('Listo', cerrarModal, 'pri')); });
 }
 $('btnOpc').onclick = opciones; $('btnAyuda').onclick = controles;
+
+const demo = new Demo({ J, control, son, el, boton, modal, elegir, irMenu, cerrarModal, activar, reloj: () => mundo.reloj.value });
 
 // ---------- eventos del equipo ----------
 control.escuchar((ev, d) => {
@@ -335,11 +343,11 @@ lienzo.addEventListener('pointermove', (e) => {
   const a = bajoCursor(e.clientX, e.clientY), g = $('globo'); lienzo.style.cursor = a ? 'pointer' : 'default'; const info = a?.startsWith('boton:') ? AYUDA_BOTON[a.slice(6)] : a?.startsWith('tm:') ? [{ ca1: 'Entrada CA1', ca2: 'Entrada CA2', bat: 'Batería' }[a.slice(3)], 'Llave termomagnética. Arriba es conectada.'] : a === 'usb' ? ['Puerto USB', control.usb ? 'Tocá para desconectar el cable.' : control.usbTapa ? (J.usbListo ? 'Tocá para cerrar la tapa.' : 'Tocá para conectar el cable.') : 'Tocá para abrir la tapa.'] : null;
   g.classList.toggle('v', !!info && prefs.ayudas); if (info) { g.replaceChildren(el('b', info[0]), document.createTextNode(info[1])); g.style.left = limitar(e.clientX, 135, innerWidth - 135) + 'px'; g.style.top = Math.max(110, e.clientY) + 'px'; }
 });
-const soltar = (e) => { if (!dedos.delete(e.pointerId)) return; pin = 0; if (e.type === 'pointerup' && arr && arr.m < 9) activar(bajoCursor(e.clientX, e.clientY)); if (!dedos.size) arr = null; };
+const soltar = (e) => { if (!dedos.delete(e.pointerId)) return; pin = 0; if (e.type === 'pointerup' && arr && arr.m < 9 && !demo.activo) activar(bajoCursor(e.clientX, e.clientY)); if (!dedos.size) arr = null; };
 lienzo.addEventListener('pointerup', soltar); lienzo.addEventListener('pointercancel', soltar);
 lienzo.addEventListener('wheel', (e) => { e.preventDefault(); if (!J.foco) acercar(Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
 addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase(); if (e.target.matches?.('select,input')) return; if (k === 'escape') { if (J.fijo && !$('modal').hidden) return; if (!$('modal').hidden) { if (J.enJuego || J.foco === 'menu') cerrarModal(); } else pausa(); return; } if (!$('modal').hidden || J.foco) return; teclas[k] = true; if (e.repeat) return;
+  const k = e.key.toLowerCase(); if (e.target.matches?.('select,input')) return; if (demo.activo) { if (k === 'escape' || k === ' ') { e.preventDefault(); if (k === ' ') demo.pausar(); else irMenu(); } return; } if (k === 'escape') { if (J.fijo && !$('modal').hidden) return; if (!$('modal').hidden) { if (J.enJuego || J.foco === 'menu') cerrarModal(); } else pausa(); return; } if (!$('modal').hidden || J.foco) return; teclas[k] = true; if (e.repeat) return;
   if (k === 't') { prefs.teclas = !prefs.teclas; guardar(); listaTeclas(); return; }
   if (k === 'v') return cambiarVista(); const b = [...$('acciones').children].find((x) => x.dataset.k === k); if (b && !b.disabled) { e.preventDefault(); b.click(); }
 });
@@ -373,11 +381,11 @@ let nCarga = 0; const avance = () => { nCarga++; $('cargaBarra').style.width = M
     son.on = prefs.sonido; son.voz = prefs.voz; control.avisar('cambio'); eq.refrescar(); irMenu(); armarPost(); medir(); paso(0.016); renderer.compile(scene, cam); dibujar();
   } catch (e) { console.error(e); $('cargaTxt').textContent = 'No se pudo cargar el simulador. Recargá la página. Detalle: ' + e.message; return; }
   $('carga').style.opacity = 0; setTimeout(() => $('carga').remove(), PRUEBA ? 0 : 900);
-  window.SIM = { listo: true, J, C, control, eq, op, comp, mundo, cam, scene, renderer, elegir, irMenu, hacer, activar, MISIONES, paso, dibujar, teclas, ponerNivel, correr(s, dt = 1 / 30) { return (async () => { for (let t = 0; t < s; t += dt) { paso(dt); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } })(); } };
+  window.SIM = { listo: true, demo, J, C, control, eq, op, comp, mundo, cam, scene, renderer, elegir, irMenu, hacer, activar, MISIONES, paso, dibujar, teclas, ponerNivel, correr(s, dt = 1 / 30) { return (async () => { for (let t = 0; t < s; t += dt) { paso(dt); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } })(); } };
   if (PRUEBA) return;
   let ant = performance.now(), n = 0, ac = 0;
   renderer.setAnimationLoop((t) => {
-    const dt = limitar((t - ant) / 1000, 0, 0.05), real = (t - ant) / 1000; ant = t; if ($('modal').hidden || J.foco) paso(dt); else if (!J.enJuego) paso(dt); dibujar();
+    const dt = limitar((t - ant) / 1000, 0, 0.05), real = (t - ant) / 1000; ant = t; if (demo.activo) { if (!demo.pausada) paso(dt); } else if ($('modal').hidden || J.foco) paso(dt); else if (!J.enJuego) paso(dt); dibujar();
     if (prefs.calidad === 'auto' && nivel !== 'baja' && !document.hidden && real < 0.5) { n++; ac += real; if (n === 90) { const f = n / ac; if (f < 32) ponerNivel(nivel === 'alta' ? 'media' : 'baja'); n = 0; ac = 0; } }
   });
 })();

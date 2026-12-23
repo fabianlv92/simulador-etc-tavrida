@@ -26,7 +26,7 @@ export class Sonido {
       g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(v, T + d * 0.25); g.gain.linearRampToValueAtTime(v * 0.7, T + d * 0.7); g.gain.linearRampToValueAtTime(0.0001, T + d); o.connect(g); o2.connect(g2).connect(g); g.connect(q); T += d + e;
     }
   }
-  pajaros() { // un canto cada tanto: pitogüé, hornero, tortolita o un gorjeo suelto
+  pajaros() { // un canto cada uno a dos minutos y medio: pitogüé, hornero, tortolita o un gorjeo suelto
     const az = (a, b) => a + Math.random() * (b - a);
     const f = () => {
       if (this.x && this.on && !document.hidden) {
@@ -36,8 +36,8 @@ export class Sonido {
         else if (c < 0.8) this.canto([[620 * k, 540 * k, 0.24, 0.16], [640 * k, 520 * k, 0.30, 0.2], [620 * k, 520 * k, 0.32, 0]], v * 1.3, pan);
         else this.canto(Array.from({ length: 3 + Math.floor(az(0, 4)) }, () => { const b = az(2600, 4200); return [b, b * az(0.75, 1.3), az(0.05, 0.12), az(0.04, 0.12)]; }), v * 0.8, pan);
       }
-      setTimeout(f, az(11000, 32000));
-    }; setTimeout(f, 5000);
+      setTimeout(f, az(55000, 160000));
+    }; setTimeout(f, 25000);
   }
   boton() { this.golpe(0.03, 0.5, 2600, 'bandpass'); this.tono(1900, 0.03, 0.03, 'square'); }
   tilde() { this.tono(880, 0.09, 0.07); this.tono(1320, 0.14, 0.06, 'sine', 1320, 0.07); }
@@ -79,7 +79,7 @@ export class Sonido {
     const n = this.turno, b = await this.clip(archivo(quien, t)); if (n !== this.turno) return null;
     if (!b) { empieza?.(est); if (quien === 'centro') this.radio(); const v = window.speechSynthesis?.getVoices().filter((q) => q.lang.startsWith('es')) || []; return v.length ? this.sintetizar(t, v.find((q) => /PY|AR|419|MX|US/.test(q.lang)) || v[0], est, fin) : fin(est); }
     const x = this.x, s = this.sonando = x.createBufferSource(), g = x.createGain(); s.buffer = b; empieza?.(b.duration + 0.5);
-    if (quien === 'centro') this.porRadio(s, g, b.duration); else { g.gain.value = quien === 'companero' ? 0.95 : 1.15; s.connect(g).connect(this.g); }
+    if (quien === 'centro') this.porRadio(s, g, b.duration); else { g.gain.value = { companero: 0.95, instructor: 1.0 }[quien] || 1.15; s.connect(g).connect(this.g); }
     s.start(x.currentTime + (quien === 'centro' ? 0.16 : 0)); return fin(b.duration + (quien === 'centro' ? 0.6 : 0.25));
   }
   // El Centro se escucha por la radio del compañero: banda angosta, saturación leve, soplido y corte final

@@ -18,6 +18,8 @@
 <section id="menu" class="capa" hidden>
   <div class="tablero">
     <header><h1>Simulador ETC Tavrida</h1><p>Operación segura del reconectador en redes de distribución</p></header>
+    <div id="pest" role="tablist"><button role="tab" id="pesPrac" aria-selected="true">Practicar</button><button role="tab" id="pesDemo" aria-selected="false">Ver cómo se hace</button></div>
+    <p id="pesTxt"></p>
     <div id="lista"></div>
     <footer><button id="btnLibre" class="pri">Práctica libre</button><button id="btnOpc">Opciones</button><button id="btnAyuda">Controles</button></footer>
   </div>
@@ -41,6 +43,7 @@
   <div class="hoja"><h2>Antes de intervenir</h2><p>Revisá y tildá cada punto. La maniobra se habilita con la lista completa.</p><ol id="segLista"></ol><button id="segOk" class="pri" disabled>Iniciar la maniobra</button></div>
 </section>
 
+<section id="demo" hidden aria-live="polite"><small id="demoN"></small><b id="demoTit"></b><p id="demoTxt"></p><small id="demoRef"></small><div><button id="demoPausa">Pausar</button><button id="demoSaltar">Adelantar</button><button id="demoSalir">Salir</button></div></section>
 <section id="modal" class="capa" hidden><div class="tarjeta" role="dialog" aria-modal="true"></div></section>
 <script type="module" src="js/main.js"></script>
 </body>

@@ -23,6 +23,8 @@ Antes de cada maniobra hay que repetir la orden del despachante y tildar los 11 
 | Inspeccionar y avisar | Inspección visual y registro de fallas |
 | Conectar la computadora | Puerto USB del panel |
 
+En «Ver cómo se hace» el operador hace solo cada maniobra, de forma correcta, y se explica cada paso con el documento que lo respalda. Se puede pausar, adelantar o salir y practicarla.
+
 La práctica libre permite probar todo y provocar fallas o congelamientos con «Simular».
 
 ## Cómo abrirlo en una computadora
@@ -52,6 +54,7 @@ Se publica con GitHub Pages desde la rama `main`, carpeta raíz: <https://fabian
 | Número del poste, panel, gabinete y poste | `js/equipo.js` |
 | Operador y equipos de protección | `js/operador.js` |
 | Frases, respuestas del Centro y voces | `js/frases.js`, audios en `assets/voz/` |
+| Demostración automática y explicaciones de cada paso | `js/demo.js` |
 | Sonidos y efecto de radio | `js/sonido.js` |
 | Ruta, vehículos, cielo y vegetación | `js/mundo.js` |
 
