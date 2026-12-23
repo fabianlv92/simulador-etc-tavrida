@@ -1,6 +1,6 @@
 # Simulador ETC Tavrida
 
-Elaborado por Ing. Fabián Lovera para la Dirección Ejecutiva de Proyectos de Redes Inteligentes.
+Elaborado por Ing. Fabián Lovera, funcionario de la Dirección Ejecutiva de Proyectos de Redes Inteligentes.
 
 Simulador 3D para practicar la operación del reconectador Tavrida (gabinete RC5_4) en una red de distribución. Corre en el navegador, en computadora o celular, sin instalar nada.
 
