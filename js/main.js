@@ -5,10 +5,11 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Mundo } from './mundo.js';
-import { Equipo, GAB, CPM, FRENTE, NUMERO } from './equipo.js';
+import { Equipo, GAB, CPM, FRENTE, NUMERO, zEscalera } from './equipo.js';
 import { Operador, OJO, PIE_ARRIBA } from './operador.js';
 import { Control } from './control.js';
 import { Sonido } from './sonido.js';
+import { AZAR, CONTESTA, COMPANERO_ESCALERA, ADELANTE, PROCEDA, ORDEN_LIBRE, RADIO, respuesta } from './frases.js';
 import { SEGURIDAD, MISIONES, AYUDA_BOTON } from './misiones.js';
 
 const $ = (i) => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -19,7 +20,7 @@ const esperar = (s) => new Promise((r) => { tareas.push({ t: s, r }); }), tareas
 // ---------- preferencias ----------
 const CAL = { alta: { sombra: 4096, matas: 3400, post: true, px: 2 }, media: { sombra: 2048, matas: 1700, post: false, px: 1.5 }, baja: { sombra: 1024, matas: 500, post: false, px: 1 } };
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('etc-sim') || '{}'); } catch { return {}; } })();
-const prefs = Object.assign({ calidad: 'auto', sonido: true, voz: true, ayudas: true, puntos: {} }, guardado);
+const prefs = Object.assign({ calidad: 'auto', sonido: true, voz: true, ayudas: true, teclas: true, puntos: {} }, guardado);
 const guardar = () => { try { localStorage.setItem('etc-sim', JSON.stringify(prefs)); } catch { /* sin almacenamiento */ } };
 const tactil = matchMedia('(pointer:coarse)').matches; if (tactil) document.body.classList.add('tactil');
 let nivel = PRUEBA ? 'media' : prefs.calidad === 'auto' ? (tactil ? 'baja' : 'alta') : prefs.calidad;
@@ -31,7 +32,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powe
 catch { $('cargaTxt').textContent = 'Este navegador no puede mostrar gráficos 3D (WebGL). Probá con Chrome o Edge actualizados.'; throw new Error('sin WebGL'); }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.03, 900);
-const control = new Control(), son = new Sonido(), mundo = new Mundo(renderer, scene, CAL[nivel]), op = new Operador(scene); let eq, composer;
+const control = new Control(), son = new Sonido(), mundo = new Mundo(renderer, scene, CAL[nivel]), op = new Operador(scene), comp = new Operador(scene, 'companero'); let eq, composer;
 
 function armarPost() {
   composer?.dispose(); composer = null; if (!CAL[nivel].post) return;
@@ -52,12 +53,21 @@ const J = {
   c: control, visto: (v) => J.vistas.has(v), hubo: (ev, d) => J.hechos.some((h) => h[0] === ev && (d === undefined || h[1] === d)),
 };
 
+// ---------- compañero ----------
+const COMP = V(-0.70, 0, 2.02), RIEL = V(-0.235, 1.22, zEscalera(1.22) + 0.03);
+function companero(dt) { // sostiene la escalera cuando el operador sube y lo sigue con la mirada
+  comp.g.position.copy(COMP); comp.g.rotation.y = Math.PI / 2 + 0.25; const sube = ['subiendo', 'arriba', 'bajando'].includes(J.lugar);
+  if (sube) comp.estirar('L', RIEL, 'agarre'); else comp.soltar('L'); comp.avanzar(dt); comp.mira += ((J.lugar === 'menu' ? 0 : 1) - comp.mira) * Math.min(1, dt * 3);
+  comp.foco.lerp(sube ? V(0, op.alt + 1.2, op.g.position.z) : op.g.position.clone().setY(1.55), Math.min(1, dt * 3)); comp.mirarA(comp.foco, comp.mira);
+}
+function verCompanero(si) { comp.g.visible = si; comp.sombra.visible = si; }
+
 // ---------- cámara ----------
 const C = { yaw: 0.6, pit: 0.12, dist: 5, foco: V(0, 1.2, 1), pos: V(4, 2, 8), mira: V(0, 3, 0), fov: 50, fpYaw: 0, fpPit: 0, zoom: 1, corte: true, vel: 5 };
 const dir = V(), des = V(), mir = V();
 function planoSeg(f) { // encuadres de la lista de seguridad: [posición, mirada, fov]
   const p = op.g.position; return {
-    cuerpo: [V(p.x + 0.75, 1.45, p.z + 2.5), V(p.x + 0.3, 1.08, p.z), 42], cabeza: [V(p.x + 0.42, 1.72, p.z + 1.05), V(p.x + 0.12, 1.68, p.z), 34], manos: [V(p.x + 0.5, 1.2, p.z + 1.5), V(p.x + 0.12, 0.95, p.z), 38], pies: [V(p.x + 0.7, 0.75, p.z + 1.45), V(p.x + 0.15, 0.12, p.z), 38],
+    cuerpo: [V(p.x + 0.75, 1.45, p.z + 2.5), V(p.x + 0.3, 1.08, p.z), 42], cabeza: [V(p.x + 0.42, 1.72, p.z + 1.05), V(p.x + 0.12, 1.68, p.z), 34], manos: [V(p.x + 0.5, 1.2, p.z + 1.5), V(p.x + 0.12, 0.95, p.z), 38], companero: [V(-1.75, 1.55, 4.75), V(COMP.x, 1.12, COMP.z), 40], pies: [V(p.x + 0.7, 0.75, p.z + 1.45), V(p.x + 0.15, 0.12, p.z), 38],
     movil: [V(-1.6, 1.9, -1.2), V(-3.6, 0.8, -7), 46], zona: [V(1.6, 3.4, 6.2), V(-2.2, 0.4, -5), 52], escalera: [V(4.6, 2.2, 5.4), V(1.1, 2.3, 0.6), 50], pertiga: [V(-1.9, 1.7, 3.6), V(-0.1, 1.2, 0.2), 42],
   }[f];
 }
@@ -74,7 +84,7 @@ function camara(dt) {
     const need = tm ? 0.24 : nb ? 0.42 : 0.262; fov = control.puerta ? Math.max(tm ? 32 : nb ? 44 : 37, 2 * Math.atan(need / 2 / 0.5 / asp) * 57.3) : Math.max(62, 40 / asp); fov /= C.zoom; k = 7;
   } else if (op.primera && J.lugar === 'suelo') { des.copy(op.ojos()); mir.copy(des).add(V(Math.sin(op.g.rotation.y), 0, Math.cos(op.g.rotation.y))); fov = 62 / C.zoom; k = 18; }
   else {
-    const p = op.g.position, sube = J.lugar !== 'suelo'; C.foco.lerp(V(p.x, p.y + (sube ? 1.35 : 1.25), p.z), Math.min(1, dt * 8)); const d = C.dist * (asp < 1 ? 1.25 : 1), cp = Math.cos(C.pit);
+    const p = op.g.position, sube = J.lugar !== 'suelo'; C.foco.lerp(V(p.x, p.y + (sube ? 1.35 : 1.25) + 0.36 * limitar((2.3 - C.dist) / 1.5, 0, 1), p.z), Math.min(1, dt * 8)); const d = C.dist * (asp < 1 ? 1.25 : 1), cp = Math.cos(C.pit);
     des.set(C.foco.x + Math.sin(C.yaw) * cp * d, Math.max(0.35, C.foco.y + Math.sin(C.pit) * d), C.foco.z + Math.cos(C.yaw) * cp * d); mir.copy(C.foco); k = 9;
   }
   if (enPrimera() && J.foco === '') { // giro de la mirada con el arrastre
@@ -88,7 +98,28 @@ function mirarCentro() { C.fpYaw = C.fpPit = 0; C.zoom = 1; }
 
 // ---------- avisos y radio ----------
 function aviso(t, cl = '') { const d = document.createElement('div'); d.textContent = t; d.className = cl; $('avisos').append(d); while ($('avisos').children.length > 3) $('avisos').firstChild.remove(); setTimeout(() => d.remove(), 4200); }
-let subT; function radio(t) { son.radio(); $('subt').hidden = false; $('subt').lastChild.textContent = t; son.decir(t); clearTimeout(subT); subT = setTimeout(() => { $('subt').hidden = true; }, 2500 + t.length * 65); }
+const ocultar = {}; // cada voz muestra su texto: el Centro como subtítulo, las personas en un globo
+function hablar(quien, t, extra = '') {
+  son.decir(quien, t, (dur) => {
+    const d = $({ centro: 'subt', operador: 'dichoOp', companero: 'dichoComp' }[quien]); if (quien === 'centro') { d.firstChild.textContent = 'Centro de Operación, por radio'; d.lastChild.textContent = t + extra; } else { d.textContent = t; d.classList.toggle('largo', t.length > 26); (quien === 'operador' ? op : comp).hablar(Math.max(0.4, dur - 0.3)); }
+    d.hidden = true; void d.offsetWidth; d.hidden = false; ubicarGlobos(); clearTimeout(ocultar[quien]); ocultar[quien] = setTimeout(() => { d.hidden = true; }, dur * 1000 + (quien === 'centro' ? 1800 : 900));
+  });
+}
+const radio = (t, extra) => hablar('centro', t, extra);
+function callar() { son.callar(); for (const i of ['subt', 'dichoOp', 'dichoComp']) $(i).hidden = true; }
+const pg = V();
+function ubicarGlobos() { // el globo sigue la cabeza; con la vista propia queda abajo, sobre la barra
+  for (const [i, p, propio] of [['dichoOp', op, enPrimera()], ['dichoComp', comp, false]]) {
+    const d = $(i); if (d.hidden || !p.h) continue; const w = d.offsetWidth, h = d.offsetHeight; let x = innerWidth / 2, y = innerHeight - 96, ver = true; if (propio && J.lugar === 'arriba' && innerWidth > 1000) { x = innerWidth * 0.18; y = innerHeight * 0.55; }
+    if (!propio) { p.h.Head.getWorldPosition(pg); pg.y += 0.32; pg.project(cam); ver = pg.z < 1; x = (pg.x + 1) / 2 * innerWidth; y = (1 - pg.y) / 2 * innerHeight - 22; if (!ver) { x = innerWidth / 2; y = innerHeight - 180; } }
+    d.style.transform = `translate(${limitar(x - w / 2, 8, innerWidth - w - 8)}px,${limitar(y - h, 8, innerHeight - h - 30)}px)`;
+  }
+}
+let ultima = ''; function fraseAzar() { let t; do t = AZAR[Math.floor(Math.random() * AZAR.length)]; while (t === ultima); ultima = t; callar(); hablar('operador', t); if (CONTESTA[t] && comp.g.visible) hablar('companero', CONTESTA[t]); }
+function fraseRadio(f) {
+  let t = f.t, r = f.r; callar(); if (f.pide) { if (J.libre) J.orden = ORDEN_LIBRE.find((o) => o.cerrado === control.cerrado); r = J.orden?.orden || ADELANTE; } if (f.repite) { if (J.orden) t = J.orden.repite[J.orden.bien]; else r = ADELANTE; }
+  hablar('operador', t); if (f.si && !f.si(control)) { r = f.no; if (J.mision) error('Informaste por radio un estado que no coincide con el equipo.'); } hablar('centro', r);
+}
 const boton = (t, f, cl = '') => { const b = document.createElement('button'); b.textContent = t; b.className = cl; b.onclick = f; return b; };
 function modal(armar) { const m = $('modal'), t = m.firstElementChild; t.replaceChildren(); armar(t); m.hidden = false; t.querySelector('button')?.focus({ preventScroll: true }); }
 const cerrarModal = () => { $('modal').hidden = true; };
@@ -96,7 +127,7 @@ const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textCont
 
 // ---------- movimiento ----------
 const T = { obj: null, r: null, via: [] };
-const choca = (x, z) => (Math.abs(x) < 0.62 && z > -0.55 && z < 2.45) ? 'escalera' : (x > -5.45 && x < -3.05 && z > -10.9 && z < -4.7) ? 'movil' : x < -5.35 ? 'ruta' : (x > 4.8 || Math.abs(z) > 24) ? 'borde' : null;
+const choca = (x, z) => (Math.abs(x) < 0.62 && z > -0.55 && z < 2.45) ? 'escalera' : comp.g.visible && Math.hypot(x - COMP.x, z - COMP.z) < 0.5 ? 'companero' : (x > -5.45 && x < -3.05 && z > -10.9 && z < -4.7) ? 'movil' : x < -5.35 ? 'ruta' : (x > 4.8 || Math.abs(z) > 24) ? 'borde' : null;
 function caminarA(x, z, giro) {
   return new Promise((r) => {
     const p = op.g.position, via = []; let cruza = false; for (let i = 1; i < 30; i++) { const f = i / 30; if (choca(p.x + (x - p.x) * f, p.z + (z - p.z) * f) === 'escalera') cruza = true; }
@@ -133,7 +164,7 @@ async function usarGancho(abajo) {
 }
 async function dejarPertiga() { for (let i = 24; i > 0; i--) { J.perF = (i - 1) / 24; await esperar(0.03); } J.perF = null; volverAlSuelo(); }
 async function subir() {
-  if (J.perF != null) await dejarPertiga(); volverAlSuelo(); await caminarA(0.62, 2.62, Math.PI); await caminarA(0, 2.48, Math.PI); J.lugar = 'subiendo'; op.modo = 'escalera'; C.yaw = 0.95; C.pit = 0.05; C.dist = 4.2;
+  if (J.perF != null) await dejarPertiga(); volverAlSuelo(); await caminarA(0.62, 2.62, Math.PI); await caminarA(0, 2.48, Math.PI); if (!J.hablo) { J.hablo = true; hablar('companero', COMPANERO_ESCALERA); } J.lugar = 'subiendo'; op.modo = 'escalera'; C.yaw = 0.95; C.pit = 0.05; C.dist = 4.2;
   let ult = 0; while (op.alt < PIE_ARRIBA) { const dt = await esperar(0); op.alt = Math.min(PIE_ARRIBA, op.alt + dt * 0.62); const e = Math.floor(op.alt / 0.305); if (e !== ult) { ult = e; son.escalon(); } }
   op.correa.visible = true; son.metal(); J.lugar = 'arriba'; J.vista = 'panel'; mirarCentro(); C.yaw = 0.8; C.pit = 0.12; C.dist = 2.6; op.primera = true; botonVista();
 }
@@ -157,9 +188,10 @@ function usarUsb() {
 }
 function verNotebook() { J.vista = 'nb'; mirarCentro(); op.primera = true; botonVista(); setTimeout(() => {}, 0); esperar(1).then(() => J.vistas.add('notebook')); acciones(); }
 function hablarRadio() {
-  const p = pasoActual(); if (!p?.radio) { radio('Adelante, le escucho.'); return; }
-  const listo = () => { J.vistas.add('radio'); const m = p.dice || `ETC N° ${NUMERO} ${control.cerrado ? 'cerrado' : 'abierto'}.`; radio(`Recibido. ${m}`); };
-  if (!p.pregunta) return listo(); modal((t) => { t.append(el('span', 'Informe por radio', 'quien'), el('h2', p.pregunta.t)); p.pregunta.op.forEach((o, i) => t.append(boton(o, () => { if (i !== p.pregunta.ok(J)) error(p.pregunta.mal); cerrarModal(); listo(); }))); });
+  const p = pasoActual(); if (!p?.radio) { radio(ADELANTE); return; }
+  const ult = J.mision.pasos[J.paso + 1] == null, hora = new Date().toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const listo = (dicho) => { J.vistas.add('radio'); const m = p.dice || `ETC N° ${NUMERO} ${control.cerrado ? 'cerrado' : 'abierto'}.`; callar(); hablar('operador', dicho || m); radio(respuesta(p, m), ult ? ` Registrado a las ${hora}.` : ''); };
+  if (!p.pregunta) return listo(); if (p.pregunta.voz) { callar(); radio(p.pregunta.voz); } modal((t) => { t.append(el('span', p.pregunta.quien || 'Informe por radio', 'quien'), el('h2', p.pregunta.t)); p.pregunta.op.forEach((o, i) => t.append(boton(o, () => { if (i !== p.pregunta.ok(J)) error(p.pregunta.mal); cerrarModal(); listo(o); }))); });
 }
 
 function acciones() {
@@ -175,6 +207,7 @@ function acciones() {
     if (control.puerta) { P('Ver panel', () => ver('panel'), '1', J.vista !== 'panel' && !!(p?.luz || p?.usb)); P('Ver llaves TM', () => ver('tm'), '2', p?.tm && J.vista !== 'tm'); if (control.usb) P('Ver computadora', verNotebook, '3', g('Ver computadora')); }
     if (['apagando', 'arrancando'].includes(control.energia)) P('Adelantar la espera', () => control.adelantar(), 'f'); P('Bajar', () => hacer(async () => { if (control.puerta) { await moverPuerta(); if (control.puerta) return; } await bajar(); }), 'q', g('“Bajar”'));
   }
+  if (['suelo', 'arriba'].includes(L)) P('Hablar', fraseAzar, 'h'); if (L === 'arriba' && tactil) P('Frases', () => $('frases').classList.toggle('abierta'));
   if (J.libre && !J.ocupado) P('Simular', menuSimular, 'x');
 }
 function ver(v) { J.vista = v; mirarCentro(); op.primera = true; botonVista(); acciones(); }
@@ -190,20 +223,34 @@ function menuSimular() {
   });
 }
 
+let firmaT = ''; function marcarTeclas() { // actualiza la lista cuando cambia la situación y resalta la tecla apretada
+  const f = [J.lugar, op.primera, J.enJuego, J.foco, prefs.teclas, J.ocupado, $('acciones').children.length, control.puerta, control.gancho].join(); if (f !== firmaT) { firmaT = f; listaTeclas(); $('frases').hidden = !(J.enJuego && !J.foco && J.lugar === 'arriba'); }
+  if (!$('teclas').hidden) for (const q of $('teclas').querySelectorAll('kbd')) q.classList.toggle('ap', !!teclas[q.dataset.t]);
+}
+
+const lado = (x, z) => { dir.set(x - cam.position.x, 0, z - cam.position.z).normalize(); const d = V(C.mira.x - cam.position.x, 0, C.mira.z - cam.position.z).normalize(); return dir.x * -d.z + dir.z * d.x; };
+function sonidoRuta() { const p = mundo.pasa; son.ruta(p && { ...p, lado: lado(p.x, p.z) }); son.pan = J.foco === 'menu' ? 0 : lado(COMP.x, COMP.z) * 0.45; }
+$('frases').lastElementChild.append(...RADIO.map((f) => boton(f.t, () => { son.iniciar(); fraseRadio(f); })));
+
 // ---------- misiones ----------
 const pasoActual = () => (J.mision && J.enJuego ? J.mision.pasos[J.paso] : null);
 function error(m) { if (J.errores.includes(m)) return; J.errores.push(m); son.error(); aviso(m, 'mal'); }
 function reiniciarEscena() {
+  callar(); J.orden = null;
   tareas.length = 0; T.via = []; T.r = null; T.fin = false; J.ocupado = false; J.lugar = 'suelo'; J.perF = null; J.perToca = 0; J.usbListo = false; op.modo = 'suelo'; op.alt = 0; op.primera = false; op.soltar('R'); op.mano.R.w = 0; op.correa.visible = false; op.g.position.set(1.5, 0, 3.4); op.g.rotation.set(0, 0.25, 0); op.vel = 0;
-  eq.nb.visible = false; op.equipar({ casco: false, lentes: false, guantes: false, zapaton: false, cinturon: false, radio: false }); eq.anim.escalera = 0; eq.ponerEscalera(0); eq.senal.visible = false; eq.per.visible = false; J.escMeta = 0; J.seg = new Set(); mirarCentro();
+  eq.nb.visible = false; op.equipar({ casco: false, lentes: false, guantes: false, zapaton: false, cinturon: false, radio: false }); eq.anim.escalera = 0; eq.ponerEscalera(0); verCompanero(false); J.hablo = false; J.fijo = false; eq.senal.visible = false; eq.per.visible = false; J.escMeta = 0; J.seg = new Set(); mirarCentro();
 }
 function elegir(m) {
   son.iniciar(); $('menu').hidden = true; J.mision = m; J.libre = !m; J.errores = []; J.paso = 0; J.hechos = []; J.vistas = new Set(); J.enJuego = false; reiniciarEscena(); control.reiniciar(m ? m.ini() : {}); eq.refrescar(); C.corte = true; J.foco = 'seg:cuerpo';
   if (!m) return seguridad();
-  let falladas = 0; modal((t) => {
-    t.append(el('span', 'Centro de Operación de Distribución', 'quien'), el('h2', m.titulo), el('p', `“${m.orden}”`, 'orden'), el('p', m.pregunta || 'Repetí la orden recibida:'));
-    m.repite.forEach((r, i) => { const b = boton(r, () => { if (i === m.bien) { cerrarModal(); radio('Correcto. Proceda.'); seguridad(); } else { b.className = 'no'; b.disabled = true; son.error(); if (!falladas++) J.errores.push(m.pregunta ? 'La primera respuesta al despachante no fue la correcta.' : 'La orden no se repitió bien la primera vez.'); } }); t.append(b); });
-  }); son.radio(); son.decir(m.orden);
+  ordenar(m, seguridad);
+}
+// orden verbal del despachante: el operador la repite antes de ejecutar
+function ordenar(m, sigue) {
+  let falladas = 0; J.fijo = true; modal((t) => {
+    t.append(el('span', 'Centro de Operación de Distribución', 'quien'), el('h2', m.titulo || 'Nueva orden'), el('p', `“${m.orden}”`, 'orden'), el('p', m.pregunta || 'Repetí la orden recibida:'));
+    m.repite.forEach((r, i) => { const b = boton(r, () => { if (i === m.bien) { J.fijo = false; J.orden = m; cerrarModal(); callar(); hablar('operador', r); radio(PROCEDA); sigue?.(); } else { b.className = 'no'; b.disabled = true; son.error(); if (!falladas++) J.errores.push(m.pregunta ? 'La primera respuesta al despachante no fue la correcta.' : 'La orden no se repitió bien la primera vez.'); } }); t.append(b); });
+  }); radio(m.orden);
 }
 function seguridad() {
   $('seg').hidden = false; $('hud').hidden = true; const L = $('segLista'); L.replaceChildren();
@@ -212,17 +259,24 @@ function seguridad() {
 function contar() { const n = SEGURIDAD.filter((s) => !s.opcional && !J.seg.has(s.id)).length; $('segOk').disabled = n > 0; $('segOk').textContent = n ? `Faltan ${n} punto${n > 1 ? 's' : ''}` : 'Iniciar la maniobra'; }
 function tildar(s, b) {
   son.iniciar(); const si = !J.seg.has(s.id); if (si) J.seg.add(s.id); else J.seg.delete(s.id); b.classList.toggle('ok', si); b.setAttribute('aria-pressed', String(si)); if (si) son.tilde(); J.foco = 'seg:' + s.foco;
-  if (s.id === 'comunicacion') op.equipar({ radio: si }); else if (['casco', 'lentes', 'guantes', 'zapaton', 'cinturon'].includes(s.id)) op.equipar({ [s.id]: si }); else if (s.id === 'conos') eq.senal.visible = si; else if (s.id === 'escalera') { J.escMeta = si ? 1 : 0; if (si) son.metal(); } else if (s.id === 'pertiga') eq.per.visible = si; contar();
+  if (s.id === 'comunicacion') op.equipar({ radio: si }); else if (['casco', 'lentes', 'guantes', 'zapaton', 'cinturon'].includes(s.id)) op.equipar({ [s.id]: si }); else if (s.id === 'companero') verCompanero(si); else if (s.id === 'conos') eq.senal.visible = si; else if (s.id === 'escalera') { J.escMeta = si ? 1 : 0; if (si) son.metal(); } else if (s.id === 'pertiga') eq.per.visible = si; contar();
 }
 $('segOk').onclick = () => { $('seg').hidden = true; $('hud').hidden = false; J.foco = ''; J.enJuego = true; J.t0 = mundo.reloj.value; J.tPaso = 0; C.yaw = 0.7; C.pit = 0.1; C.dist = 4.8; $('palanca').classList.add('v'); botonVista(); mostrarPaso(); acciones(); };
 
+const TECLAS = [['W A S D', 'Caminar'], ['Shift', 'Más rápido'], ['Mouse', 'Mirar (arrastrar)'], ['Rueda', 'Acercar o alejar']];
+function listaTeclas() { // lista semitransparente en la vista de afuera; las acciones salen de la barra de abajo
+  const suelo = J.lugar === 'suelo', ver = prefs.teclas && !tactil && J.enJuego && !J.foco && (suelo || (!op.primera && ['subiendo', 'arriba', 'bajando'].includes(J.lugar))), T = $('teclas'); T.hidden = !ver; if (!ver) return;
+  const f = [...(suelo ? TECLAS : TECLAS.slice(2)), ...[...$('acciones').children].filter((b) => b.dataset.k).map((b) => [b.dataset.k.toUpperCase(), b.firstChild.textContent])];
+  if (['suelo', 'arriba'].includes(J.lugar)) f.push(['V', op.primera ? 'Ver desde afuera' : 'Ver con mis ojos']); f.push(['Esc', 'Pausa'], ['T', 'Ocultar esta lista']);
+  T.lastElementChild.replaceChildren(...f.flatMap(([k, t]) => { const dt = el('dt'); for (const x of k.split(' ')) { const q = el('kbd', x); q.dataset.t = x.toLowerCase(); dt.append(q); } return [dt, el('dd', t)]; }));
+}
 function mostrarPaso() {
   const p = pasoActual(), o = $('objetivo'); if (J.libre) { o.hidden = false; $('objN').textContent = 'Práctica libre'; $('objT').textContent = `ETC N° ${NUMERO}`; $('objA').textContent = 'Subí, abrí la puerta y tocá los botones. “Simular” provoca fallas y congelamientos.'; return; }
   o.hidden = !p; if (!p) return; $('objN').textContent = `${J.mision.titulo}, paso ${J.paso + 1} de ${J.mision.pasos.length}`; $('objT').textContent = p.t; $('objA').textContent = prefs.ayudas ? p.a : '';
 }
 function revisar(dt) {
   if (!J.enJuego || J.libre || J.foco) return; J.tPaso += dt; const p = pasoActual(); if (!p || J.ocupado && p.radio) return;
-  if (p.ok(J)) { son.tilde(); if (p.luego) radio(p.luego); J.paso++; J.tPaso = 0; J.vistas.clear(); J.hechos = []; if (J.paso >= J.mision.pasos.length) { J.enJuego = false; esperar(3.2).then(terminar); $('objetivo').hidden = true; acciones(); } else { mostrarPaso(); acciones(); } }
+  if (p.ok(J)) { son.tilde(); if (p.orden) ordenar(p.orden); J.paso++; J.tPaso = 0; J.vistas.clear(); J.hechos = []; if (J.paso >= J.mision.pasos.length) { J.enJuego = false; esperar(3.2).then(terminar); $('objetivo').hidden = true; acciones(); } else { mostrarPaso(); acciones(); } }
 }
 function terminar() {
   const m = J.mision, s = Math.round(mundo.reloj.value - J.t0), pts = Math.max(0, 100 - J.errores.length * 15), ant = prefs.puntos[m.id] ?? -1; if (pts > ant) { prefs.puntos[m.id] = pts; guardar(); } son.exito();
@@ -232,7 +286,7 @@ function terminar() {
   });
 }
 function irMenu() {
-  J.enJuego = false; J.mision = null; J.libre = false; $('hud').hidden = true; $('seg').hidden = true; reiniciarEscena(); control.reiniciar(); op.equipar({ casco: true, lentes: false, guantes: true, zapaton: true, cinturon: true, radio: true }); eq.senal.visible = true; eq.anim.escalera = 1; J.escMeta = 1; eq.ponerEscalera(1); op.g.position.set(1.9, 0, 2.2); op.g.rotation.y = 0.5; J.foco = 'menu'; C.corte = true; $('menu').hidden = false; listar();
+  J.enJuego = false; J.mision = null; J.libre = false; $('hud').hidden = true; $('seg').hidden = true; reiniciarEscena(); control.reiniciar(); op.equipar({ casco: true, lentes: false, guantes: true, zapaton: true, cinturon: true, radio: true }); verCompanero(true); eq.senal.visible = true; eq.anim.escalera = 1; J.escMeta = 1; eq.ponerEscalera(1); op.g.position.set(1.9, 0, 2.2); op.g.rotation.y = 0.5; J.foco = 'menu'; C.corte = true; $('menu').hidden = false; listar();
 }
 function listar() {
   $('lista').replaceChildren(...MISIONES.map((m) => { const b = document.createElement('button'), p = prefs.puntos[m.id]; b.append(el('b', m.titulo), el('small', m.tema), el('span', p == null ? 'Pendiente' : `${p} puntos`)); b.onclick = () => elegir(m); return b; }));
@@ -244,12 +298,12 @@ $('btnPausa').onclick = pausa;
 function opciones() {
   modal((t) => {
     t.append(el('h2', 'Opciones')); const l = el('label', 'Calidad gráfica'), s = document.createElement('select'); s.id = 'opCal'; for (const [v, n] of [['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']]) { const o = el('option', n); o.value = v; s.append(o); } s.value = prefs.calidad; s.onchange = () => { prefs.calidad = s.value; guardar(); ponerNivel(s.value === 'auto' ? 'alta' : s.value); }; l.append(s); t.append(l);
-    for (const [k, n] of [['sonido', 'Sonido'], ['voz', 'Voz de la radio'], ['ayudas', 'Mostrar ayudas']]) { const q = el('label', n), i = document.createElement('input'); i.type = 'checkbox'; i.id = 'op_' + k; i.checked = prefs[k]; i.onchange = () => { prefs[k] = i.checked; guardar(); son.voz = prefs.voz; if (k === 'sonido') son.silenciar(i.checked); mostrarPaso(); acciones(); }; q.append(i); t.append(q); }
-    t.append(boton('Listo', cerrarModal, 'pri'), el('p', 'Persona 3D: Microsoft Rocketbox (MIT). Motor: three.js (MIT). Pasto: opengameart.org (CC BY 3.0), modificado. Los menús de la pantalla son una aproximación.', 'creditos'));
+    for (const [k, n] of [['sonido', 'Sonido'], ['voz', 'Voz de la radio'], ['ayudas', 'Mostrar ayudas'], ['teclas', 'Mostrar lista de teclas']]) { const q = el('label', n), i = document.createElement('input'); i.type = 'checkbox'; i.id = 'op_' + k; i.checked = prefs[k]; i.onchange = () => { prefs[k] = i.checked; guardar(); son.voz = prefs.voz; if (k === 'sonido') son.silenciar(i.checked); mostrarPaso(); acciones(); }; q.append(i); t.append(q); }
+    t.append(boton('Listo', cerrarModal, 'pri'), el('p', 'Persona 3D: Microsoft Rocketbox (MIT). Motor: three.js (MIT). Voces incluidas: sintéticas, generadas con Supertonic 3. Pasto: opengameart.org (CC BY 3.0), modificado. Los menús de la pantalla son una aproximación.', 'creditos'));
   });
 }
 function controles() {
-  modal((t) => { t.append(el('h2', 'Controles')); const d = el('dl'); for (const [a, b] of tactil ? [['Caminar', 'Palanca de la izquierda'], ['Mirar', 'Arrastrar sobre la imagen'], ['Acercar', 'Juntar o separar dos dedos'], ['Tocar', 'Un toque sobre el botón, la llave o la puerta']] : [['W A S D', 'Caminar. Con Shift, más rápido'], ['Mouse', 'Arrastrar para mirar, rueda para acercar'], ['Clic', 'Tocar un botón, una llave o la puerta'], ['V', 'Cambiar entre tus ojos y la vista de afuera'], ['E, Q, 1, 2, 3, R', 'Acciones de la barra de abajo'], ['Esc', 'Pausa']]) d.append(el('dt', a), el('dd', b)); t.append(d, boton('Listo', cerrarModal, 'pri')); });
+  modal((t) => { t.append(el('h2', 'Controles')); const d = el('dl'); for (const [a, b] of tactil ? [['Caminar', 'Palanca de la izquierda'], ['Mirar', 'Arrastrar sobre la imagen'], ['Acercar', 'Juntar o separar dos dedos'], ['Tocar', 'Un toque sobre el botón, la llave o la puerta']] : [['W A S D', 'Caminar. Con Shift, más rápido'], ['Mouse', 'Arrastrar para mirar, rueda para acercar'], ['Clic', 'Tocar un botón, una llave o la puerta'], ['V', 'Cambiar entre tus ojos y la vista de afuera'], ['E, Q, 1, 2, 3, R', 'Acciones de la barra de abajo'], ['T', 'Mostrar u ocultar la lista de teclas'], ['Esc', 'Pausa']]) d.append(el('dt', a), el('dd', b)); t.append(d, boton('Listo', cerrarModal, 'pri')); });
 }
 $('btnOpc').onclick = opciones; $('btnAyuda').onclick = controles;
 
@@ -274,7 +328,7 @@ function activar(a) {
 function rotar(dx, dy) {
   if (enPrimera()) { const k = 0.0021 * C.fov / 50; if (J.lugar === 'suelo') op.g.rotation.y -= dx * k * 1.6; else C.fpYaw = limitar(C.fpYaw + -dx * k, -1.3, 1.3); C.fpPit = limitar(C.fpPit + -dy * k * -1 * -1, -1.2, 1.3); } else { C.yaw -= dx * 0.006; C.pit = limitar(C.pit + dy * 0.004, -0.55, 1.2); }
 }
-function acercar(f) { if (enPrimera()) C.zoom = limitar(C.zoom * f, 0.6, 4); else C.dist = limitar(C.dist / f, 1.5, 12); }
+function acercar(f) { if (enPrimera()) C.zoom = limitar(C.zoom * f, 0.6, 4); else C.dist = limitar(C.dist / f, 0.62, 12); }
 lienzo.addEventListener('pointerdown', (e) => { son.iniciar(); dedos.set(e.pointerId, [e.clientX, e.clientY]); arr = { x: e.clientX, y: e.clientY, m: 0 }; try { lienzo.setPointerCapture(e.pointerId); } catch { /* */ } });
 lienzo.addEventListener('pointermove', (e) => {
   if (dedos.has(e.pointerId)) { const a = dedos.get(e.pointerId), dx = e.clientX - a[0], dy = e.clientY - a[1]; dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 2) { const [p, q] = [...dedos.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pin) acercar(d / pin); pin = d; arr.m = 99; return; } arr.m += Math.abs(dx) + Math.abs(dy); if (arr.m > 6 && !J.foco) rotar(dx, dy); return; }
@@ -285,7 +339,8 @@ const soltar = (e) => { if (!dedos.delete(e.pointerId)) return; pin = 0; if (e.t
 lienzo.addEventListener('pointerup', soltar); lienzo.addEventListener('pointercancel', soltar);
 lienzo.addEventListener('wheel', (e) => { e.preventDefault(); if (!J.foco) acercar(Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
 addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase(); if (e.target.matches?.('select,input')) return; if (k === 'escape') { if (!$('modal').hidden) { if (J.enJuego || J.foco === 'menu') cerrarModal(); } else pausa(); return; } if (!$('modal').hidden || J.foco) return; teclas[k] = true; if (e.repeat) return;
+  const k = e.key.toLowerCase(); if (e.target.matches?.('select,input')) return; if (k === 'escape') { if (J.fijo && !$('modal').hidden) return; if (!$('modal').hidden) { if (J.enJuego || J.foco === 'menu') cerrarModal(); } else pausa(); return; } if (!$('modal').hidden || J.foco) return; teclas[k] = true; if (e.repeat) return;
+  if (k === 't') { prefs.teclas = !prefs.teclas; guardar(); listaTeclas(); return; }
   if (k === 'v') return cambiarVista(); const b = [...$('acciones').children].find((x) => x.dataset.k === k); if (b && !b.disabled) { e.preventDefault(); b.click(); }
 });
 addEventListener('keyup', (e) => { teclas[e.key.toLowerCase()] = false; }); addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; });
@@ -306,7 +361,7 @@ let tLcd = 0;
 function paso(dt) {
   for (const t of [...tareas]) { t.t -= dt; if (t.t <= 0) { tareas.splice(tareas.indexOf(t), 1); t.r(dt); } }
   control.avanzar(dt); mover(dt); const m = J.escMeta ?? 1; if (eq.anim.escalera !== m) { eq.anim.escalera = m > eq.anim.escalera ? Math.min(m, eq.anim.escalera + dt * 0.75) : Math.max(m, eq.anim.escalera - dt); eq.ponerEscalera(eq.anim.escalera); }
-  eq.avanzar(dt); pertiga(dt); op.avanzar(dt); revisar(dt); camara(dt); mundo.avanzar(dt, cam.position); son.ruta(mundo.ruidoRuta || 0); tLcd += dt; if (tLcd > 0.5 && control.puerta) { tLcd = 0; eq.refrescar(); }
+  eq.avanzar(dt); pertiga(dt); op.avanzar(dt); if (comp.g.visible) companero(dt); revisar(dt); marcarTeclas(); camara(dt); mundo.avanzar(dt, cam.position); sonidoRuta(); ubicarGlobos(); tLcd += dt; if (tLcd > 0.5 && control.puerta) { tLcd = 0; eq.refrescar(); }
 }
 function dibujar() { if (composer) composer.render(); else renderer.render(scene, cam); }
 function ponerNivel(n) { nivel = n; renderer.shadowMap.needsUpdate = true; const s = mundo.sol.shadow; if (s.mapSize.x !== CAL[n].sombra) { s.mapSize.set(CAL[n].sombra, CAL[n].sombra); s.map?.dispose(); s.map = null; } armarPost(); medir(); }
@@ -314,11 +369,11 @@ function ponerNivel(n) { nivel = n; renderer.shadowMap.needsUpdate = true; const
 let nCarga = 0; const avance = () => { nCarga++; $('cargaBarra').style.width = Math.min(100, nCarga / 8 * 100) + '%'; };
 (async () => {
   try {
-    await mundo.cargar(avance); $('cargaTxt').textContent = 'Montando el equipo'; eq = new Equipo(scene, mundo, control); await op.cargar(); avance(); if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
+    await mundo.cargar(avance); $('cargaTxt').textContent = 'Montando el equipo'; eq = new Equipo(scene, mundo, control); await Promise.all([op.cargar(), comp.cargar()]); comp.equipar({ casco: true, lentes: false, guantes: true, zapaton: true, cinturon: true, radio: true }); comp.mix.update(3.1); comp.mira = 0; comp.foco = V(1, 1.5, 3); avance(); if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
     son.on = prefs.sonido; son.voz = prefs.voz; control.avisar('cambio'); eq.refrescar(); irMenu(); armarPost(); medir(); paso(0.016); renderer.compile(scene, cam); dibujar();
   } catch (e) { console.error(e); $('cargaTxt').textContent = 'No se pudo cargar el simulador. Recargá la página. Detalle: ' + e.message; return; }
   $('carga').style.opacity = 0; setTimeout(() => $('carga').remove(), PRUEBA ? 0 : 900);
-  window.SIM = { listo: true, J, C, control, eq, op, mundo, cam, scene, renderer, elegir, irMenu, hacer, activar, MISIONES, paso, dibujar, teclas, ponerNivel, correr(s, dt = 1 / 30) { return (async () => { for (let t = 0; t < s; t += dt) { paso(dt); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } })(); } };
+  window.SIM = { listo: true, J, C, control, eq, op, comp, mundo, cam, scene, renderer, elegir, irMenu, hacer, activar, MISIONES, paso, dibujar, teclas, ponerNivel, correr(s, dt = 1 / 30) { return (async () => { for (let t = 0; t < s; t += dt) { paso(dt); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } })(); } };
   if (PRUEBA) return;
   let ant = performance.now(), n = 0, ac = 0;
   renderer.setAnimationLoop((t) => {

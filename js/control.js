@@ -17,7 +17,7 @@ export class Control {
       energia: 'on', // on | apagando | off | arrancando
       t: 0,
       tm: { ca1: true, ca2: true, bat: true },
-      congelado: 0, // 0 no, 1 se recupera con ON/OFF, 2 solo con las llaves TM
+      congelado: 0, // 0 no, 1 se recupera con ON/OFF, 2 solo con las llaves TM, 3 no se recupera
       modo: 'R',
       cerrado: true,
       gancho: false, // true: gancho abajo, equipo abierto y bloqueado
@@ -101,7 +101,7 @@ export class Control {
 
   botonOnOff() {
     if (this.energia === 'on') {
-      if (this.congelado === 2) { this.avisar('sinrespuesta', 'onoff'); return; }
+      if (this.congelado >= 2) { this.avisar('sinrespuesta', 'onoff'); return; }
       this.energia = 'apagando'; this.t = 0; this.avisar('energia');
     } else if (this.energia === 'off') {
       if (!this.alimentado) { this.avisar('sinrespuesta', 'onoff'); return; }
@@ -113,7 +113,7 @@ export class Control {
     this.tm[k] = !this.tm[k];
     this.avisar('tm', k);
     if (!this.alimentado && this.energia !== 'off') {
-      this.energia = 'off'; this.congelado = 0; this.ciclo = null; this.avisar('energia');
+      this.energia = 'off'; if (this.congelado !== 3) this.congelado = 0; this.ciclo = null; this.avisar('energia');
     }
     this.avisar('cambio');
   }

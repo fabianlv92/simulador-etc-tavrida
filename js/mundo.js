@@ -260,7 +260,7 @@ export class Mundo {
     }
     // tránsito
     const colores = [[auto, 0xb9bcc0], [suv, 0x2b2e33], [auto, 0x7a1518], [camion, 0xe8e8e4], [suv, 0xe9e9e6], [auto, 0x1d2c4a]];
-    for (const [m, c] of colores) { const o = m.clone(true); preparar(o, new THREE.Color(c)); o.visible = false; this.s.add(o); this.transito.push({ o, libre: true }); }
+    for (const [m, c] of colores) { const o = m.clone(true); preparar(o, new THREE.Color(c)); o.visible = false; this.s.add(o); this.transito.push({ o, libre: true, pesado: m === camion }); }
   }
 
   avanzar(dt, cam) {
@@ -282,13 +282,12 @@ export class Mundo {
         t.o.visible = true; t.o.rotation.y = cerca ? 0 : Math.PI; t.o.position.set(cerca ? -7.55 : -10.85, 0.02, cerca ? 210 : -210);
       }
     }
-    let cercano = 0;
+    let cercano = 1e9; this.pasa = null;
     for (const t of this.transito) if (!t.libre) {
       t.o.position.z += t.v * dt; const d = Math.hypot(t.o.position.x - cam.x, t.o.position.z - cam.z);
-      cercano = Math.max(cercano, 1 / (1 + (d / 9) ** 2));
+      if (d < cercano) { cercano = d; this.pasa = { d, acerca: -(t.o.position.z - cam.z) * t.v / d, x: t.o.position.x, z: t.o.position.z, pesado: t.pesado }; }
       if (Math.abs(t.o.position.z) > 215) { t.libre = true; t.o.visible = false; }
     }
-    this.ruidoRuta = cercano;
   }
 }
 

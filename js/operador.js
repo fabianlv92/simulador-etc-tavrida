@@ -9,24 +9,47 @@ const suave = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * 
 export const PIE_ARRIBA = 3.20;                    // altura de los pies al operar el tablero
 export const OJO = V(0, GAB.y + 0.60, FRENTE + 0.52); // posición de los ojos frente al panel
 
+// Textura fina que aparece al acercarse: hilos de la tela, sarga del vaquero y poros de la piel
+const cargarTex = new THREE.TextureLoader(), finas = {};
+function fina(n, rep = false) { const t = finas[n] ??= cargarTex.load(new URL(`../assets/${n}.jpg`, import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; void rep; return t; }
+function conDetalle(m, o) {
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { finaA: { value: fina(o.tela) }, finaB: { value: fina(o.jean || o.tela) } });
+    const mez = o.jean ? 'mix(texture2D(finaA, vMapUv * F1), texture2D(finaB, vMapUv * F2), esJean)' : 'texture2D(finaA, vMapUv * F1)';
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D finaA, finaB; vec4 fino;\n#define F1 ${o.rep.toFixed(1)}\n#define F2 ${(o.rep2 || o.rep).toFixed(1)}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>\nfloat esJean = smoothstep(0.0, 0.03, diffuseColor.b - diffuseColor.r); fino = ${mez}; ${o.piel ? 'float ojo = step(0.83, vMapUv.y) * step(0.17, vMapUv.x) * step(vMapUv.x, 0.36); fino = mix(fino, vec4(0.5, 0.5, 0.6, 1.0), ojo);' : ''} diffuseColor.rgb *= 1.0 + (fino.b - ${o.piel ? '0.6' : '0.5'}) * ${o.color.toFixed(2)};`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = normalize(normal + tbn * vec3((fino.xy - 0.5) * ${o.relieve.toFixed(2)}, 0.0));`);
+    // piel: la luz se filtra y enrojece el borde de la sombra
+    if (o.piel) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+        float nl = dot(normal, directionalLights[0].direction), borde = smoothstep(-0.30, 0.08, nl) * (1.0 - smoothstep(0.08, 0.50, nl)) * (1.0 - ojo);
+        reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * vec3(0.060, 0.016, 0.008) * borde;
+      #endif`);
+  };
+  m.customProgramCacheKey = () => JSON.stringify(o); m.needsUpdate = true;
+}
+
 export class Operador {
-  constructor(scene) {
-    this.s = scene; this.g = new THREE.Group(); scene.add(this.g);
+  constructor(scene, archivo = 'operador') {
+    this.archivo = archivo; this.s = scene; this.g = new THREE.Group(); scene.add(this.g);
     this.modo = 'suelo'; this.alt = 0; this.vel = 0; this.primera = false;
     this.mano = { R: { w: 0, p: V(), tipo: 'dedo' }, L: { w: 0, p: V(), tipo: 'agarre' } };
     this.objetivo = null; this.epp = {};
   }
 
   async cargar() {
-    const g = await cargador().loadAsync(new URL('../assets/operador.glb', import.meta.url).href);
+    const g = await cargador().loadAsync(new URL(`../assets/${this.archivo}.glb`, import.meta.url).href);
     this.mod = g.scene; this.g.add(g.scene); this.h = {}; this.p = {};
     g.scene.traverse((o) => {
       if (o.isBone) { this.h[o.name.replace(/^Bip01[_ ]?/, '').replace(/[_ ]/g, '')] = o; }
       if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const n = o.material.name; this.p[n] = o; }
     });
     const M = (n) => this.p[n].material;
-    for (const n of ['ropa', 'cara', 'manos', 'zapatos', 'casco']) { const m = M(n); m.metalness = 0; if (m.normalMap) m.normalScale.set(0.9, 0.9); }
-    M('ropa').roughness = 0.95; M('ropa').envMapIntensity = 0.75; M('cara').roughness = 0.62; M('cara').envMapIntensity = 0.7; M('casco').roughness = 0.32;
+    for (const n of ['ropa', 'cara', 'manos', 'zapatos', 'casco']) { const m = M(n); m.metalness = 0; for (const t of [m.map, m.normalMap]) if (t) { t.anisotropy = 12; } }
+    conDetalle(M('ropa'), { tela: 'fino_tela', jean: 'fino_jean', rep: 62, rep2: 54, color: 0.34, relieve: 0.75 });
+    conDetalle(M('cara'), { tela: 'fino_piel', rep: 13, color: 0.10, relieve: 0.30, piel: true });
+    const gu = M('guantes'); gu.normalMap = cargarTex.load(new URL('../assets/fino_piel.jpg', import.meta.url).href); gu.normalMap.wrapS = gu.normalMap.wrapT = THREE.RepeatWrapping; gu.normalScale.set(0.8, 0.8); gu.normalMap.repeat.set(46, 46); gu.needsUpdate = true;
+    M('ropa').roughness = 0.95; M('ropa').envMapIntensity = 0.75; M('cara').roughness = 1; { const r = cargarTex.load(new URL(`../assets/cara_${this.archivo === 'operador' ? 'C' : 'A'}_r.jpg`, import.meta.url).href); r.flipY = false; M('cara').roughnessMap = r; } M('cara').envMapIntensity = 0.85; M('casco').roughness = 0.32;
     this.zapNormal = M('zapatos'); this.zapElec = this.zapNormal.clone(); this.zapElec.color.set(0x3a3a3c); this.zapElec.roughness = 0.42;
     this.mix = new THREE.AnimationMixer(g.scene); this.an = {};
     for (const cl of g.animations) { if (cl.name === 'walk') cl.tracks = cl.tracks.filter((t) => t.name.endsWith('quaternion') || /Pelvis/.test(t.name)); this.an[cl.name] = this.mix.clipAction(cl); }
@@ -35,7 +58,7 @@ export class Operador {
     if (pt) { const v = pt.values, n = v.length / 3, rng = [0, 1, 2].map((k) => { let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) { lo = Math.min(lo, v[i * 3 + k]); hi = Math.max(hi, v[i * 3 + k]); } return hi - lo; }), e = rng.indexOf(Math.max(...rng)), v0 = v[e], v1 = v[(n - 1) * 3 + e]; for (let i = 0; i < n; i++) v[i * 3 + e] -= v0 + (v1 - v0) * i / (n - 1) - 0; for (let i = 0; i < n; i++) v[i * 3 + e] += this.h.Pelvis.position.getComponent(e); this.pasoLargo = Math.abs(v1 - v0); }
     this.an.idle.play(); this.an.walk.play(); this.an.walk.weight = 0;
     this.huesos = Object.values(this.h); this.pose = this.huesos.map((h) => [h.quaternion.clone(), h.position.clone()]);
-    this.accesorios();
+    this.accesorios(); this.rostro = { t: 2 + Math.random() * 3, p: 0, mx: 0, my: 0, tm: 1, habla: 0, boca: 0 };
     const o = this.sombra = new THREE.Mesh(SOMBRA.g, SOMBRA.m()); o.scale.set(1.1, 1, 1.1); o.position.y = 0.035; this.s.add(o);
     this.g.updateMatrixWorld(true);
     this.lim = {}; for (const l of 'LR') { this.lim[l] = { arm: this.largo(l + 'UpperArm', l + 'Forearm', l + 'Hand'), leg: this.largo(l + 'Thigh', l + 'Calf', l + 'Foot') }; }
@@ -47,9 +70,8 @@ export class Operador {
     const caja = new THREE.Box3().setFromObject(this.p.cara, true), cs = new THREE.Box3().setFromObject(this.p.casco, true);
     this.ojoRest = V(0, caja.max.y - 0.115, caja.max.z - 0.03); // altura de ojos aproximada
     // logo del casco
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 192; const g = cv.getContext('2d'); g.fillStyle = '#f2f0ec'; g.fillRect(0, 0, 256, 192); g.fillStyle = '#d0202c'; g.fillRect(8, 8, 240, 108); g.fillStyle = '#1d3a86'; g.fillRect(8, 128, 240, 54); g.fillStyle = '#fff'; g.font = '900 74px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ANDE', 128, 64);
-    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
-    const rayo = new THREE.Raycaster(); const pg = new THREE.PlaneGeometry(0.056, 0.042, 8, 6), cz = (cs.min.z + cs.max.z) / 2, cy = cs.min.y + (cs.max.y - cs.min.y) * 0.56, pos = pg.attributes.position;
+    const tx = cargarTex.load(new URL('../assets/logo_ande.jpg', import.meta.url).href); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const rayo = new THREE.Raycaster(); const pg = new THREE.PlaneGeometry(0.062, 0.038, 8, 6), cz = (cs.min.z + cs.max.z) / 2, cy = cs.min.y + (cs.max.y - cs.min.y) * 0.56, pos = pg.attributes.position;
     const esq = this.p.casco; esq.skeleton?.update();
     for (let i = 0; i < pos.count; i++) { rayo.set(V((cs.min.x + cs.max.x) / 2 + pos.getX(i), cy + pos.getY(i), cs.max.z + 0.2), V(0, 0, -1)); const r = rayo.intersectObject(esq, false)[0]; pos.setXYZ(i, (cs.min.x + cs.max.x) / 2 + pos.getX(i), cy + pos.getY(i), (r ? r.point.z : cz + 0.12) + 0.003); }
     pg.computeVertexNormals(); pg.applyMatrix4(inv); this.logoCasco = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ map: tx, roughness: 0.4, side: THREE.DoubleSide })); cab.add(this.logoCasco);
@@ -63,7 +85,20 @@ export class Operador {
     for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.008, 0.10), arm); p.position.set(cx + s * 0.070, ey + 0.012, zf - 0.082); p.rotation.y = s * 0.05; L.add(p); }
     L.applyMatrix4(inv); cab.add(L);
     // radio en el cinturón
-    const pel = this.h.Pelvis, ip = new THREE.Matrix4().copy(pel.matrixWorld).invert(), R = this.radio = new THREE.Group(); const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.12, 0.034), arm), r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.10, 8), arm); r2.position.set(0.016, 0.11, 0); R.add(r1, r2); R.position.set(-0.175, this.p.cinturon ? new THREE.Box3().setFromObject(this.p.cinturon, true).max.y - 0.03 : 1, 0.075); R.rotation.y = -0.9; R.applyMatrix4(ip); pel.add(R);
+    const pel = this.h.Pelvis, ip = new THREE.Matrix4().copy(pel.matrixWorld).invert(), R = this.radio = new THREE.Group(); const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.12, 0.034), arm), r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.0065, 0.12, 12), arm); r2.position.set(0.016, 0.118, 0); R.add(r1, r2);
+    const rc = document.createElement('canvas'); rc.width = 220; rc.height = 480; const rg = rc.getContext('2d'); rg.fillStyle = '#17181a'; rg.fillRect(0, 0, 220, 480); rg.fillStyle = '#060607'; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { rg.beginPath(); rg.arc(30 + i * 20, 34 + j * 15, 4.5, 0, 7); rg.fill(); }
+    rg.fillStyle = '#8fae7a'; rg.fillRect(34, 186, 152, 66); rg.fillStyle = '#1b2417'; rg.font = '700 30px Arial'; rg.fillText('CANAL 3', 46, 229); rg.font = '700 24px Arial'; rg.textAlign = 'center'; '123456789*0#'.split('').forEach((q, i) => { const X = 32 + (i % 3) * 56, Y = 276 + Math.floor(i / 3) * 46; rg.fillStyle = '#33363a'; rg.fillRect(X, Y, 46, 34); rg.fillStyle = '#d8dadc'; rg.fillText(q, X + 23, Y + 26); });
+    const rt = new THREE.CanvasTexture(rc); rt.colorSpace = THREE.SRGBColorSpace; rt.anisotropy = 8; const fr = new THREE.Mesh(new THREE.PlaneGeometry(0.050, 0.110), new THREE.MeshStandardMaterial({ map: rt, roughness: 0.55 })); fr.position.z = 0.0174; const pe = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.007, 0.014, 16), arm); pe.position.set(-0.014, 0.067, 0); R.add(fr, pe);
+    // barbijo del casco: cinta que baja por delante de las orejas y pasa bajo el mentón
+    const pc = [], cxB = (caja.min.x + caja.max.x) / 2, cyB = this.ojoRest.y - 0.005, zS = (cs.min.z + cs.max.z) / 2 + 0.012; this.p.cara.skeleton?.update();
+    for (let i = 0; i <= 26; i++) { // la punta se apoya bajo el mentón, más adelante que las orejas
+      const an = Math.PI * i / 26, dx = Math.cos(an), k = Math.sin(an), z = zS + 0.074 * k ** 1.6; rayo.set(V(cxB + dx * 0.3, cyB + 0.05 - k * 0.42, z), V(-dx * 0.3, k * 0.36, 0).normalize()); const q = rayo.intersectObject(this.p.cara, false)[0]; if (q) pc.push(q.point.clone().add(V(dx * 0.004, -k * 0.004, 0)));
+    }
+    this.barbijo = new THREE.Group(); if (pc.length > 8) {
+      const cb = new THREE.CatmullRomCurve3(pc), N = 60, vs = [], ix = []; for (let i = 0; i <= N; i++) { const q = cb.getPoint(i / N); vs.push(q.x, q.y, q.z - 0.0075, q.x, q.y, q.z + 0.0075); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+      const gb = new THREE.BufferGeometry(); gb.setAttribute('position', new THREE.Float32BufferAttribute(vs, 3)); gb.setIndex(ix); gb.computeVertexNormals(); this.barbijo.add(new THREE.Mesh(gb, new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.85, side: THREE.DoubleSide })));
+    } this.barbijo.applyMatrix4(inv); cab.add(this.barbijo); this.barbijo.traverse((q) => { q.castShadow = true; });
+    R.position.set(-0.175, this.p.cinturon ? new THREE.Box3().setFromObject(this.p.cinturon, true).max.y - 0.03 : 1, 0.075); R.rotation.y = -0.9; R.applyMatrix4(ip); pel.add(R);
     for (const x of [this.logoCasco, ...L.children, r1, r2]) x.castShadow = true;
     // correa de posicionamiento alrededor del poste
     const cu = new THREE.CatmullRomCurve3([V(-0.17, 0, 0.62), V(-0.24, 0.02, 0.2), V(-0.23, 0.03, -0.13), V(0, 0.03, -0.19), V(0.23, 0.03, -0.13), V(0.24, 0.02, 0.2), V(0.17, 0, 0.62)]);
@@ -75,7 +110,7 @@ export class Operador {
   }
   vestir() {
     const e = this.epp, P = this.p, f = this.primera;
-    P.cara.visible = !f; P.casco.visible = !!e.casco && !f; this.logoCasco.visible = P.casco.visible; this.lentes.visible = !!e.lentes && !f;
+    P.cara.visible = !f; P.casco.visible = !!e.casco && !f; this.logoCasco.visible = this.barbijo.visible = P.casco.visible; this.lentes.visible = !!e.lentes && !f;
     P.guantes.visible = !!e.guantes; P.manos.visible = !e.guantes; P.cinturon.visible = P.cinta.visible = !!e.cinturon; this.radio.visible = !!e.radio; P.zapatos.material = e.zapaton ? this.zapElec : this.zapNormal;
   }
 
@@ -111,6 +146,7 @@ export class Operador {
     this.mix.update(dt); this.huesos.forEach((h, i) => { this.pose[i][0].copy(h.quaternion); this.pose[i][1].copy(h.position); });
     for (const l of 'LR') { const m = this.mano[l]; m.w += ((m.meta || 0) - m.w) * Math.min(1, dt * 9); if (Math.abs(m.w - (m.meta || 0)) < 0.004) m.w = m.meta || 0; }
 
+    this.g.updateMatrixWorld(true); this.gesto(dt);
     const G = this.g; this.sombra.visible = this.alt < 0.5;
     if (this.modo === 'suelo') { this.sombra.position.set(G.position.x, 0.035, G.position.z); G.updateMatrixWorld(true); }
     else {
@@ -152,6 +188,21 @@ export class Operador {
       }
       if (!dedo) this.agarre(l, 1);
     }
+  }
+  // parpadeo, mirada y boca al hablar
+  hablar(s) { this.rostro.habla = s; }
+  gesto(dt) {
+    const r = this.rostro, H = this.h; if (this.primera || !H.LEyeBlinkTop) return; r.t -= dt; if (r.t < 0) { r.t = Math.random() < 0.15 ? 0.32 : 2 + Math.random() * 4; r.p = 1; } r.p = Math.max(0, r.p - dt * 5.5);
+    const cierre = Math.sin(Math.PI * Math.min(1, r.p)), der = V(1, 0, 0).applyQuaternion(this.g.quaternion), arr = V(0, 1, 0), gira = (n, eje, a) => { if (H[n] && Math.abs(a) > 1e-4) this.girarMundo(H[n], new THREE.Quaternion().setFromAxisAngle(eje, a)); };
+    const ade = this.g.getWorldDirection(V()), corre = (n, y, z) => { const h = H[n]; if (!h) return; h.parent.getWorldQuaternion(q1).invert(); h.parent.getWorldScale(t1); h.position.add(V(0, y, 0).addScaledVector(ade, z).applyQuaternion(q1).divide(t1)); h.updateMatrixWorld(true); };
+    r.tm -= dt; if (r.tm < 0) { r.tm = 0.5 + Math.random() * 2.2; r.mx = (Math.random() - 0.5) * 0.24; r.my = (Math.random() - 0.5) * 0.12; }
+    for (const l of 'LR') { corre(l + 'EyeBlinkTop', -0.0012 - cierre * 0.0105, cierre * 0.001); corre(l + 'EyeBlinkBottom', 0.0004 + cierre * 0.0016, 0); corre(l + 'MouthCorner', 0.0016, 0); corre(l + 'Cheek', 0.0008, 0); gira(l + 'Eye', arr, r.mx); gira(l + 'Eye', der, r.my); }
+    r.habla = Math.max(0, r.habla - dt); r.f = (r.f || 0) + dt; const ab = r.habla > 0 ? (0.45 + 0.55 * Math.sin(r.f * 21) * Math.sin(r.f * 7.3 + 1)) * 0.13 : 0; r.boca += (ab - r.boca) * Math.min(1, dt * 22); gira('MJaw', der, r.boca);
+  }
+  // gira la cabeza hacia un punto, dentro de lo que permite el cuello
+  mirarA(p, k = 1) {
+    const adel = this.g.getWorldDirection(V()), d = p.clone().sub(this.ojos()).normalize(), ang = adel.angleTo(d); if (ang < 0.01 || k <= 0) return;
+    const eje = adel.clone().cross(d).normalize(), giro = Math.min(ang, 1.0) * k; for (const n of ['Neck', 'Head']) if (this.h[n]) this.girarMundo(this.h[n], new THREE.Quaternion().setFromAxisAngle(eje, giro / 2));
   }
   dedoIndice(l) { this.cerrarDedos(l, { 2: [1.05, 1.35, 0.8], 3: [1.15, 1.35, 0.8], 4: [1.2, 1.3, 0.8], 0: [0.35, 0.5, 0.4], 1: [0.10, 0.06, 0.03] }); }
   agarre(l, k) { this.cerrarDedos(l, { 1: [0.7 * k, 1.1 * k, 0.6 * k], 2: [0.8 * k, 1.1 * k, 0.6 * k], 3: [0.85 * k, 1.1 * k, 0.6 * k], 4: [0.9 * k, 1.1 * k, 0.6 * k], 0: [0.2, 0.35, 0.3] }); }
