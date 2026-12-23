@@ -4,7 +4,7 @@ Simulador 3D para practicar la operación del reconectador Tavrida (gabinete RC5
 
 ## Qué se practica
 
-Antes de cada maniobra hay que repetir la orden del despachante y tildar los 11 puntos de la lista de seguridad. Después se trabaja con el operador en la ruta: leer el número y el indicador, usar la pértiga, subir la escalera, abrir el gabinete, tocar los botones, mover las llaves TM y conectar la computadora por USB.
+Antes de cada maniobra hay que repetir la orden del despachante y tildar los 10 puntos obligatorios de la lista de seguridad (los lentes son opcionales). Después se trabaja con el operador en la ruta: leer el número y el indicador, usar la pértiga, subir la escalera, abrir el gabinete, tocar los botones, mover las llaves TM y conectar la computadora por USB.
 
 | Misión | Procedimiento |
 | --- | --- |

@@ -207,9 +207,9 @@ function elegir(m) {
 }
 function seguridad() {
   $('seg').hidden = false; $('hud').hidden = true; const L = $('segLista'); L.replaceChildren();
-  for (const s of SEGURIDAD) { const li = document.createElement('li'), b = document.createElement('button'); b.dataset.id = s.id; b.setAttribute('aria-pressed', 'false'); b.append(document.createElement('i'), el('b', s.t), el('small', s.d)); b.onclick = () => tildar(s, b); li.append(b); L.append(li); } contar();
+  for (const s of SEGURIDAD) { const li = document.createElement('li'), b = document.createElement('button'); b.dataset.id = s.id; b.setAttribute('aria-pressed', 'false'); b.append(document.createElement('i'), el('b', s.t), el('small', s.d)); if (s.opcional) b.querySelector('b').append(el('em', 'Opcional')); b.onclick = () => tildar(s, b); li.append(b); L.append(li); } contar();
 }
-function contar() { const n = SEGURIDAD.length - J.seg.size; $('segOk').disabled = n > 0; $('segOk').textContent = n ? `Faltan ${n} punto${n > 1 ? 's' : ''}` : 'Iniciar la maniobra'; }
+function contar() { const n = SEGURIDAD.filter((s) => !s.opcional && !J.seg.has(s.id)).length; $('segOk').disabled = n > 0; $('segOk').textContent = n ? `Faltan ${n} punto${n > 1 ? 's' : ''}` : 'Iniciar la maniobra'; }
 function tildar(s, b) {
   son.iniciar(); const si = !J.seg.has(s.id); if (si) J.seg.add(s.id); else J.seg.delete(s.id); b.classList.toggle('ok', si); b.setAttribute('aria-pressed', String(si)); if (si) son.tilde(); J.foco = 'seg:' + s.foco;
   if (s.id === 'comunicacion') op.equipar({ radio: si }); else if (['casco', 'lentes', 'guantes', 'zapaton', 'cinturon'].includes(s.id)) op.equipar({ [s.id]: si }); else if (s.id === 'conos') eq.senal.visible = si; else if (s.id === 'escalera') { J.escMeta = si ? 1 : 0; if (si) son.metal(); } else if (s.id === 'pertiga') eq.per.visible = si; contar();
@@ -232,7 +232,7 @@ function terminar() {
   });
 }
 function irMenu() {
-  J.enJuego = false; J.mision = null; J.libre = false; $('hud').hidden = true; $('seg').hidden = true; reiniciarEscena(); control.reiniciar(); op.equipar({ casco: true, lentes: true, guantes: true, zapaton: true, cinturon: true, radio: true }); eq.senal.visible = true; eq.anim.escalera = 1; J.escMeta = 1; eq.ponerEscalera(1); op.g.position.set(1.9, 0, 2.2); op.g.rotation.y = 0.5; J.foco = 'menu'; C.corte = true; $('menu').hidden = false; listar();
+  J.enJuego = false; J.mision = null; J.libre = false; $('hud').hidden = true; $('seg').hidden = true; reiniciarEscena(); control.reiniciar(); op.equipar({ casco: true, lentes: false, guantes: true, zapaton: true, cinturon: true, radio: true }); eq.senal.visible = true; eq.anim.escalera = 1; J.escMeta = 1; eq.ponerEscalera(1); op.g.position.set(1.9, 0, 2.2); op.g.rotation.y = 0.5; J.foco = 'menu'; C.corte = true; $('menu').hidden = false; listar();
 }
 function listar() {
   $('lista').replaceChildren(...MISIONES.map((m) => { const b = document.createElement('button'), p = prefs.puntos[m.id]; b.append(el('b', m.titulo), el('small', m.tema), el('span', p == null ? 'Pendiente' : `${p} puntos`)); b.onclick = () => elegir(m); return b; }));

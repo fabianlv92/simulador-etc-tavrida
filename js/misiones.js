@@ -3,7 +3,6 @@ export const SEGURIDAD = [
   { id: 'comunicacion', t: 'Radio y comunicación', d: 'Radio encendida y con batería. Orden recibida y repetida al Centro de Operación.', foco: 'cuerpo' },
   { id: 'ropa', t: 'Uniforme de trabajo', d: 'Camisa de manga larga prendida, pantalón largo, sin anillos, reloj ni cadenas.', foco: 'cuerpo' },
   { id: 'casco', t: 'Casco con barbijo', d: 'Sin fisuras, bien ajustado y con el barbijo prendido.', foco: 'cabeza' },
-  { id: 'lentes', t: 'Lentes de seguridad', d: 'Limpios y sin rayaduras.', foco: 'cabeza' },
   { id: 'guantes', t: 'Guantes', d: 'Secos, sin cortes ni pinchaduras.', foco: 'manos' },
   { id: 'zapaton', t: 'Zapatón contra riesgo eléctrico', d: 'Suela entera, seca y bien atado.', foco: 'pies' },
   { id: 'cinturon', t: 'Cinturón de seguridad y correa', d: 'Costuras, hebillas y mosquetones en buen estado.', foco: 'cuerpo' },
@@ -11,6 +10,8 @@ export const SEGURIDAD = [
   { id: 'conos', t: 'Zona señalizada con conos', d: 'Un cono detrás y otro delante del móvil. Cinta alrededor del poste.', foco: 'zona' },
   { id: 'escalera', t: 'Escalera apoyada y atada', d: 'Peldaños sanos, pies firmes en el suelo y tope atado al poste.', foco: 'escalera' },
   { id: 'pertiga', t: 'Pértiga', d: 'Limpia, seca y sin rajaduras. Tramos trabados.', foco: 'pertiga' },
+  // opcional: se puede iniciar la maniobra sin tildarlo
+  { id: 'lentes', t: 'Lentes de seguridad', d: 'Según la tarea: polvo, viento o riesgo de proyección de partículas.', foco: 'cabeza', opcional: true },
 ];
 
 const NUM = '41576';
