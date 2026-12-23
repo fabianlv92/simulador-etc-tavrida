@@ -254,7 +254,10 @@ export class Equipo {
     this.caja(0.24, 0.17, 0.016, M.blanco, V(w * 0.5, h * 0.36, -0.004), p, 0.004);
     this.manija = this.caja(0.026, 0.13, 0.022, M.negro, V(w - 0.045, h * 0.5, 0.032), p, 0.006);
     this.candado = new THREE.Group(); this.candado.position.set(w - 0.045, h * 0.5 - 0.10, 0.034); p.add(this.candado);
-    this.caja(0.036, 0.034, 0.018, new THREE.MeshStandardMaterial({ color: 0xb98a35, metalness: 0.9, roughness: 0.35 }), V(0, 0, 0), this.candado, 0.004); this.malla(new THREE.TorusGeometry(0.013, 0.0032, 8, 16, Math.PI), M.acero, V(0, 0.017, 0), this.candado);
+    this.caja(0.036, 0.034, 0.018, new THREE.MeshStandardMaterial({ color: 0xb98a35, metalness: 0.9, roughness: 0.35 }), V(0, 0, 0), this.candado, 0.004); 
+    const ar = this.arco = new THREE.Group(); ar.position.set(-0.012, 0.016, 0); this.candado.add(ar); this.malla(new THREE.TorusGeometry(0.012, 0.0030, 8, 18, Math.PI), M.acero, V(0.012, 0.010, 0), ar); for (const x of [0, 0.024]) this.cil(0.0030, 0.018, M.acero, V(x, 0.002, 0), ar, 8);
+    const ll = this.llave = new THREE.Group(), lat = new THREE.MeshStandardMaterial({ color: 0xd9b45a, metalness: 0.9, roughness: 0.3 }); ll.visible = false; this.candado.add(ll); // entra por abajo del candado
+    this.caja(0.0045, 0.026, 0.0016, lat, V(0, -0.013, 0), ll, 0); this.malla(new THREE.TorusGeometry(0.0075, 0.0026, 8, 20), lat, V(0, -0.033, 0), ll); for (const y of [-0.004, -0.009, -0.013]) this.caja(0.003, 0.0024, 0.0016, lat, V(0.0032, y, 0), ll, 0);
     const zp = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), new THREE.MeshBasicMaterial({ visible: false })); zp.position.set(w / 2, h / 2, 0.01); p.add(zp); zp.userData.accion = 'puerta'; this.tocables.push(zp);
   }
 
@@ -472,7 +475,7 @@ export class Equipo {
 
   avanzar(dt) {
     const a = this.anim, c = this.c, ir = (v, o, k) => v + (o - v) * Math.min(1, dt * k);
-    a.puerta = ir(a.puerta, c.puerta ? 1 : 0, 4); this.puerta.rotation.y = -a.puerta * 2.25; this.pi.visible = a.puerta > 0.01; this.tiraLed.visible = a.puerta > 0.05; this.luzGab.intensity = a.puerta * 0.035; this.candado.visible = a.puerta < 0.4;
+    a.puerta = ir(a.puerta, c.puerta ? 1 : 0, 4); this.puerta.rotation.y = -a.puerta * 2.25; this.pi.visible = a.puerta > 0.01; this.tiraLed.visible = a.puerta > 0.05; this.luzGab.intensity = a.puerta * 0.035; a.arco = ir(a.arco || 0, c.candado ? 0 : 1, 12); this.arco.position.y = 0.016 + a.arco * 0.010; this.arco.rotation.y = -a.arco * 0.9;
     a.gancho = ir(a.gancho, c.gancho ? 1 : 0, 9); this.ganMovil.position.y = -0.075 * a.gancho;
     a.usb = ir(a.usb, c.usbTapa ? 1 : 0, 8); this.usbTapa.rotation.x = -a.usb * 2.6;
     a.cable = ir(a.cable, c.usb ? 1 : 0, 6); this.usbFicha.visible = a.cable > 0.03; this.usbFicha.position.z = 0.05 * (1 - a.cable); this.cableUsb.visible = a.cable > 0.85;
@@ -480,6 +483,9 @@ export class Equipo {
     for (const id in this.bot) { const b = this.bot[id]; if (b.t > 0) { b.t -= dt; } b.mv.position.z = ir(b.mv.position.z, b.t > 0 ? -0.0014 : 0, 30); }
     const t = this.texInd[c.cerrado ? 1 : 0]; if (this.ind.material.map !== t) { this.ind.material.map = this.ind.material.emissiveMap = t; }
   }
+  // mano y llave en el candado: sale (0 a 1) y giro (0 a 1)
+  moverLlave(sale, giro) { this.llave.visible = sale < 1; this.llave.position.y = -0.017 + 0.020 * (1 - sale) - 0.030 * sale; this.llave.rotation.y = giro * 1.5; }
+  posCandado() { return this.candado.getWorldPosition(V()); }
   posBoton(id) { const b = this.bot[id]; return V(CPM.x + b.x, CPM.y + b.y, FRENTE + 0.0045); }
   posTM(k) { const p = this.tmP[k].pos; return V(p.x, GAB.y + p.y, FRENTE + p.z); }
   posUsb() { return V(CPM.x + this.usbPos[0], CPM.y + this.usbPos[1], FRENTE + 0.02); }

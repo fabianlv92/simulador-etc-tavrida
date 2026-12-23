@@ -69,7 +69,7 @@ const C = { yaw: 0.6, pit: 0.12, dist: 5, foco: V(0, 1.2, 1), pos: V(4, 2, 8), m
 const dir = V(), des = V(), mir = V();
 function planoSeg(f) { // encuadres de la lista de seguridad: [posición, mirada, fov]
   const p = op.g.position; return {
-    cuerpo: [V(p.x + 0.75, 1.45, p.z + 2.5), V(p.x + 0.3, 1.08, p.z), 42], cabeza: [V(p.x + 0.42, 1.72, p.z + 1.05), V(p.x + 0.12, 1.68, p.z), 34], manos: [V(p.x + 0.5, 1.2, p.z + 1.5), V(p.x + 0.12, 0.95, p.z), 38], companero: [V(-1.75, 1.55, 4.75), V(COMP.x, 1.12, COMP.z), 40], pies: [V(p.x + 0.7, 0.75, p.z + 1.45), V(p.x + 0.15, 0.12, p.z), 38],
+    cuerpo: [V(p.x + 0.75, 1.45, p.z + 2.5), V(p.x + 0.3, 1.08, p.z), 42], cabeza: [V(p.x + 0.42, 1.72, p.z + 1.05), V(p.x + 0.12, 1.68, p.z), 34], manos: [V(p.x + 0.5, 1.2, p.z + 1.5), V(p.x + 0.12, 0.95, p.z), 38], companero: [V(-1.75, 1.55, 4.75), V(COMP.x, 1.12, COMP.z), 40], llave: [V(p.x + 0.62, 1.10, p.z + 0.95), V(p.x + 0.13, 0.93, p.z + 0.1), 30], pies: [V(p.x + 0.7, 0.75, p.z + 1.45), V(p.x + 0.15, 0.12, p.z), 38],
     movil: [V(-1.6, 1.9, -1.2), V(-3.6, 0.8, -7), 46], zona: [V(1.6, 3.4, 6.2), V(-2.2, 0.4, -5), 52], escalera: [V(4.6, 2.2, 5.4), V(1.1, 2.3, 0.6), 50], pertiga: [V(-1.9, 1.7, 3.6), V(-0.1, 1.2, 0.2), 42],
   }[f];
 }
@@ -82,8 +82,8 @@ function camara(dt) {
   else if (J.lugar === 'indicador' || J.lugar === 'gancho') { des.set(op.g.position.x, 1.70, op.g.position.z); mir.copy(J.lugar === 'indicador' ? eq.indPos : eq.ganPos); if (J.lugar === 'gancho') mir.y -= 0.12; fov = (J.lugar === 'indicador' ? 9.5 : 15) / C.zoom * (asp < 1 ? 1.5 : 1); k = 4; }
   else if (op.primera && J.lugar === 'arriba') {
     let nbX, nbY, nbW; const tm = J.vista === 'tm', nb = J.vista === 'nb'; des.copy(OJO); if (tm) des.set(-0.10, GAB.y + 0.40, FRENTE + 0.44); if (nb) { [nbX, nbY, nbW] = asp < 1 ? telarm.foco(control.telarm) : [560, 420, 1365]; nbX = (nbX / telarm.AN - 0.5) * 0.325; nbY = (0.5 - nbY / telarm.AL) * 0.183; eq.nbP.localToWorld(des.set(nbX, nbY, 0.42)); } // de frente a la pantalla; en el celular se acerca a la parte que se usa
-    if (nb) eq.nbP.localToWorld(mir.set(nbX, nbY, 0)); else if (tm) mir.set(-0.11, GAB.y + 0.215, FRENTE); else mir.set(CPM.x, CPM.y - 0.006, FRENTE); if (!control.puerta) mir.set(0, GAB.y + 0.45, FRENTE);
-    const need = tm ? 0.24 : nb ? nbW / telarm.AN * 0.325 * 1.06 / 0.84 : 0.262; fov = control.puerta ? Math.max(tm ? 32 : nb ? (asp < 1 ? 5 : 30) : 37, 2 * Math.atan(need / 2 / 0.5 / asp) * 57.3) : Math.max(62, 40 / asp); fov /= C.zoom; k = 7;
+    if (nb) eq.nbP.localToWorld(mir.set(nbX, nbY, 0)); else if (tm) mir.set(-0.11, GAB.y + 0.215, FRENTE); else mir.set(CPM.x, CPM.y - 0.006, FRENTE); const cand = J.vista === 'candado'; if (cand) mir.copy(eq.posCandado()).y -= 0.02; else if (!control.puerta) mir.set(0, GAB.y + 0.45, FRENTE);
+    const need = tm ? 0.24 : nb ? nbW / telarm.AN * 0.325 * 1.06 / 0.84 : 0.262; fov = control.puerta ? Math.max(tm ? 32 : nb ? (asp < 1 ? 5 : 30) : 37, 2 * Math.atan(need / 2 / 0.5 / asp) * 57.3) : cand ? (asp < 1 ? 26 : 17) : Math.max(62, 40 / asp); fov /= C.zoom; k = 7;
   } else if (op.primera && J.lugar === 'suelo') { des.copy(op.ojos()); mir.copy(des).add(V(Math.sin(op.g.rotation.y), 0, Math.cos(op.g.rotation.y))); fov = 62 / C.zoom; k = 18; }
   else {
     const p = op.g.position, sube = J.lugar !== 'suelo'; C.foco.lerp(V(p.x, p.y + (sube ? 1.35 : 1.25) + 0.36 * limitar((2.3 - C.dist) / 1.5, 0, 1), p.z), Math.min(1, dt * 8)); const d = C.dist * (asp < 1 ? 1.25 : 1), cp = Math.cos(C.pit);
@@ -188,8 +188,15 @@ async function bajar() {
 let tapQ = 0;
 async function tocar(p, f, t = 0.30) { const id = ++tapQ; const izq = false; op.estirar(izq ? 'L' : 'R', p); await esperar(t); f(); await esperar(0.34); if (id === tapQ) op.soltar('R'); }
 const VER_PC = 'Primero mirá los eventos: tocá “Ver computadora”.';
+// abre o cierra el candado: la mano mete la llave, la gira y la saca
+async function moverCandado(cerrar) {
+  J.vista = 'candado'; mirarCentro(); eq.moverLlave(0.99, 0); const mano = () => { op.estirar('R', eq.posCandado().add(V(-0.002, eq.llave.position.y - 0.034, 0.002))); }, pasos = async (n, f) => { for (let i = 1; i <= n; i++) { f(i / n); mano(); await esperar(0.035); } };
+  mano(); await esperar(0.55); await pasos(9, (k) => eq.moverLlave(0.99 * (1 - k), 0)); son.tono(1900, 0.04, 0.05, 'square', 1500); await esperar(0.12);
+  await pasos(9, (k) => eq.moverLlave(0, k)); son.llave(); control.candado = cerrar; control.avisar('candado', cerrar); await esperar(0.3);
+  await pasos(6, (k) => eq.moverLlave(0, 1 - k)); await pasos(8, (k) => eq.moverLlave(k, 0)); op.soltar('R'); aviso(cerrar ? 'Candado llaveado.' : 'Candado abierto.', 'bien'); await esperar(0.2); J.vista = 'panel';
+}
 async function moverPuerta() {
-  const abrir = !control.puerta; if (!abrir && control.usb) { aviso(pasoActual()?.pc ? VER_PC : 'Primero desconectá el cable USB.', 'mal'); return; } if (!abrir) { control.usbTapa = false; J.usbListo = false; } J.vista = 'panel'; mirarCentro();
+  const abrir = !control.puerta; if (!abrir && control.usb) { aviso(pasoActual()?.pc ? VER_PC : 'Primero desconectá el cable USB.', 'mal'); return; } if (!abrir) { control.usbTapa = false; J.usbListo = false; } if (abrir && control.candado) await moverCandado(false); J.vista = 'panel'; mirarCentro();
   const x = abrir ? GAB.w / 2 - 0.045 : -GAB.w / 2 - 0.18; op.estirar('R', V(Math.max(x, -0.3), GAB.y + 0.43, FRENTE + (abrir ? 0.11 : 0.24)), 'agarre'); await esperar(0.45); son.puerta(); control.puerta = abrir; control.avisar('puerta', abrir); control.avisar('cambio'); await esperar(0.45); op.soltar('R');
 }
 function pulsar(id) { if (!control.puerta || J.lugar !== 'arriba') return; J.vista = 'panel'; tocar(eq.posBoton(id), () => { eq.bot[id].t = 0.16; son.boton(); control.pulsar(id); }); }
@@ -235,7 +242,8 @@ function acciones() {
   else if (L === 'arriba') {
     P(control.puerta ? 'Cerrar puerta' : 'Abrir puerta', () => hacer(moverPuerta), 'e', g(control.puerta ? 'Cerrar puerta' : 'Abrir puerta'));
     if (control.puerta) { P('Ver panel', () => ver('panel'), '1', J.vista !== 'panel' && !!(p?.luz || p?.usb) && !g('Ver llaves TM')); P('Ver llaves TM', () => ver('tm'), '2', (p?.tm || g('Ver llaves TM')) && J.vista !== 'tm'); if (control.usb) P('Ver computadora', verNotebook, '3', g('Ver computadora')); }
-    if (['apagando', 'arrancando'].includes(control.energia)) P('Adelantar la espera', () => control.adelantar(), 'f'); P('Bajar', () => hacer(async () => { if (control.puerta) { await moverPuerta(); if (control.puerta) return; } await bajar(); }), 'q', g('“Bajar”'));
+    if (['apagando', 'arrancando'].includes(control.energia)) P('Adelantar la espera', () => control.adelantar(), 'f'); if (!control.puerta && !control.candado) P('Cerrar candado', () => hacer(() => moverCandado(true)), 'c', g('Cerrar candado'));
+    P('Bajar', () => { if (control.puerta || !control.candado) { son.error(); aviso(control.puerta ? 'Antes de bajar cerrá la puerta y llaveá el candado.' : 'Antes de bajar llaveá el candado.', 'mal'); return; } hacer(bajar); }, 'q', g('“Bajar”'));
   }
   if (['suelo', 'arriba'].includes(L)) P('Hablar', fraseAzar, 'h'); if (L === 'arriba' && tactil) P('Frases', () => $('frases').classList.toggle('abierta'));
   if (J.libre && !J.ocupado) P('Simular', menuSimular, 'x');
@@ -254,7 +262,7 @@ function menuSimular() {
 }
 
 let firmaT = ''; function marcarTeclas() { // actualiza la lista cuando cambia la situación y resalta la tecla apretada
-  const f = [J.lugar, op.primera, J.enJuego, J.foco, prefs.teclas, J.ocupado, $('acciones').children.length, control.puerta, control.gancho, J.vista].join(); if (f !== firmaT) { firmaT = f; listaTeclas(); $('frases').hidden = !(J.enJuego && !J.foco && J.lugar === 'arriba' && J.vista !== 'nb'); document.body.classList.toggle('en-pc', J.enJuego && J.lugar === 'arriba' && J.vista === 'nb' && op.primera && control.puerta); }
+  const f = [J.lugar, op.primera, J.enJuego, J.foco, prefs.teclas, J.ocupado, $('acciones').children.length, control.puerta, control.gancho, J.vista, control.candado].join(); if (f !== firmaT) { firmaT = f; listaTeclas(); $('frases').hidden = !(J.enJuego && !J.foco && J.lugar === 'arriba' && J.vista !== 'nb'); document.body.classList.toggle('en-pc', J.enJuego && J.lugar === 'arriba' && J.vista === 'nb' && op.primera && control.puerta); }
   if (!$('teclas').hidden) for (const q of $('teclas').querySelectorAll('kbd')) q.classList.toggle('ap', !!teclas[q.dataset.t]);
 }
 
@@ -268,7 +276,7 @@ function error(m) { if (J.errores.includes(m)) return; J.errores.push(m); son.er
 function reiniciarEscena() {
   callar(); J.orden = null; op.guardarRadio?.(true);
   tareas.length = 0; T.via = []; T.r = null; T.fin = false; J.ocupado = false; J.lugar = 'suelo'; J.perF = null; J.perToca = 0; J.usbListo = false; op.modo = 'suelo'; op.alt = 0; op.primera = false; op.soltar('R'); op.mano.R.w = 0; op.correa.visible = false; op.g.position.set(1.5, 0, 3.4); op.g.rotation.set(0, 0.25, 0); op.vel = 0;
-  eq.nb.visible = false; op.equipar({ casco: false, lentes: false, guantes: false, zapaton: false, cinturon: false, radio: false }); eq.anim.escalera = 0; eq.ponerEscalera(0); verCompanero(false); J.hablo = false; J.fijo = false; eq.senal.visible = false; eq.per.visible = false; J.escMeta = 0; J.seg = new Set(); mirarCentro();
+  eq.nb.visible = false; op.equipar({ casco: false, lentes: false, guantes: false, zapaton: false, cinturon: false, radio: false, llave: false }); eq.moverLlave(1, 0); eq.anim.escalera = 0; eq.ponerEscalera(0); verCompanero(false); J.hablo = false; J.fijo = false; eq.senal.visible = false; eq.per.visible = false; J.escMeta = 0; J.seg = new Set(); mirarCentro();
 }
 function elegir(m) {
   son.iniciar(); $('menu').hidden = true; J.mision = m; J.libre = !m; J.errores = []; J.paso = 0; J.hechos = []; J.vistas = new Set(); J.enJuego = false; J.desvio = null; reiniciarEscena(); control.reiniciar(m ? m.ini() : {}); eq.refrescar(); C.corte = true; J.foco = 'seg:cuerpo';
@@ -289,7 +297,7 @@ function seguridad() {
 function contar() { const n = SEGURIDAD.filter((s) => !s.opcional && !J.seg.has(s.id)).length; $('segOk').disabled = n > 0; $('segOk').textContent = n ? `Faltan ${n} punto${n > 1 ? 's' : ''}` : 'Iniciar la maniobra'; }
 function tildar(s, b) {
   son.iniciar(); const si = !J.seg.has(s.id); if (si) J.seg.add(s.id); else J.seg.delete(s.id); b.classList.toggle('ok', si); b.setAttribute('aria-pressed', String(si)); if (si) son.tilde(); J.foco = 'seg:' + s.foco;
-  if (s.id === 'comunicacion') op.equipar({ radio: si }); else if (['casco', 'lentes', 'guantes', 'zapaton', 'cinturon'].includes(s.id)) op.equipar({ [s.id]: si }); else if (s.id === 'companero') verCompanero(si); else if (s.id === 'conos') eq.senal.visible = si; else if (s.id === 'escalera') { J.escMeta = si ? 1 : 0; if (si) son.metal(); } else if (s.id === 'pertiga') eq.per.visible = si; contar();
+  if (s.id === 'comunicacion') op.equipar({ radio: si }); else if (['casco', 'lentes', 'guantes', 'zapaton', 'cinturon', 'llave'].includes(s.id)) op.equipar({ [s.id]: si }); else if (s.id === 'companero') verCompanero(si); else if (s.id === 'conos') eq.senal.visible = si; else if (s.id === 'escalera') { J.escMeta = si ? 1 : 0; if (si) son.metal(); } else if (s.id === 'pertiga') eq.per.visible = si; contar();
 }
 $('segOk').onclick = () => { $('seg').hidden = true; $('hud').hidden = false; J.foco = ''; J.enJuego = true; J.t0 = mundo.reloj.value; J.tPaso = 0; C.yaw = 0.7; C.pit = 0.1; C.dist = 4.8; $('palanca').classList.add('v'); botonVista(); mostrarPaso(); acciones(); };
 
@@ -319,7 +327,7 @@ async function terminar() {
 }
 function irMenu() {
   demo.detener(); cerrarModal(); J.fijo = false;
-  J.enJuego = false; J.mision = null; J.libre = false; $('hud').hidden = true; $('seg').hidden = true; reiniciarEscena(); control.reiniciar(); op.equipar({ casco: true, lentes: false, guantes: true, zapaton: true, cinturon: true, radio: true }); verCompanero(true); eq.senal.visible = true; eq.anim.escalera = 1; J.escMeta = 1; eq.ponerEscalera(1); op.g.position.set(1.9, 0, 2.2); op.g.rotation.y = 0.5; J.foco = 'menu'; C.corte = true; $('menu').hidden = false; listar();
+  J.enJuego = false; J.mision = null; J.libre = false; $('hud').hidden = true; $('seg').hidden = true; reiniciarEscena(); control.reiniciar(); op.equipar({ llave: true, casco: true, lentes: false, guantes: true, zapaton: true, cinturon: true, radio: true }); verCompanero(true); eq.senal.visible = true; eq.anim.escalera = 1; J.escMeta = 1; eq.ponerEscalera(1); op.g.position.set(1.9, 0, 2.2); op.g.rotation.y = 0.5; J.foco = 'menu'; C.corte = true; $('menu').hidden = false; listar();
 }
 let verDemo = false; for (const [i, d] of [['pesPrac', false], ['pesDemo', true]]) $(i).onclick = () => { verDemo = d; listar(); };
 function listar() {
@@ -351,7 +359,7 @@ control.escuchar((ev, d) => {
   if (J.enJuego && J.mision) for (const r of J.mision.reglas) if (r.ev === ev && r.si(J, d)) error(r.msg);
   if (ev === 'abrio') { son.maniobra(); } if (ev === 'cerro') son.maniobra(); if (ev === 'disparo') { son.arco(); son.maniobra(); aviso('Actuó la protección: el ETC abrió.', 'mal'); } if (ev === 'cerro' && d === 'recierre') aviso('Recierre automático.'); if (ev === 'lockout') aviso('El ETC quedó abierto y bloqueado (lockout).', 'mal');
   if (ev === 'cabecera') { son.arco(); aviso('El ETC no despejó la falla. Actuó la cabecera del alimentador.', 'mal'); radio('Salió de servicio el alimentador por cabecera.'); }
-  if (ev === 'sinrespuesta') aviso('El control no responde.'); if (ev === 'energia') acciones(); if (!control.usb || !control.activo) Object.assign(control.telarm, { con: false, reg: null }); if (['puerta', 'usb', 'gancho'].includes(ev)) acciones(); eq?.refrescar();
+  if (ev === 'sinrespuesta') aviso('El control no responde.'); if (ev === 'energia') acciones(); if (!control.usb || !control.activo) Object.assign(control.telarm, { con: false, reg: null }); if (['puerta', 'usb', 'gancho', 'candado'].includes(ev)) acciones(); eq?.refrescar();
 });
 
 // ---------- entrada ----------

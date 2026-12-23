@@ -18,12 +18,13 @@ export const GUIA = {
   'Mirá el indicador de posición mecánica': ['La posición real se confirma con el indicador que está debajo del equipo: rojo es cerrado, verde es abierto.', ETC],
   'Informá al Centro de Operación': ['Se informa al Centro el resultado de lo que se hizo o se encontró.', IT(1, '07')],
   'Subí la escalera hasta el gabinete': ['Se sube con el compañero sosteniendo la escalera. Arriba, el operador se asegura con la correa y mira el panel de frente.', ETC],
-  'Abrí la puerta del gabinete': ['Se abre el gabinete para llegar al controlador.', ETC],
+  'Abrí la puerta del gabinete': ['Se abre el candado con la llave y después la puerta, para llegar al controlador.', ''],
   'Pasá el control a modo Local': ['Con el botón MODO se pasa a Local, que es el modo para operar en terreno.', ETC],
   'Abrí el reconectador': ['Con el botón verde se abre el equipo. Tiene que prender la luz Abierto.', ETC],
   'Cerrá el reconectador': ['Con el botón rojo se cierra el equipo. Tiene que prender la luz Cerrado.', ETC],
   'Dejá el control en modo Remoto': ['Al terminar se vuelve a Remoto, para que el Centro recupere el telemando.', ETC],
   'Cerrá la puerta del gabinete': ['Se cierra el gabinete antes de bajar.', ''],
+  'Llaveá el candado': ['Se vuelve a llavear el candado antes de bajar, para que nadie ajeno toque el equipo.', ''],
   'Bajá de la escalera': ['Se baja de frente a la escalera, con el compañero sosteniéndola.', ''],
   'Bajá el gancho amarillo con la pértiga': ['Con la pértiga se tira del gancho amarillo hacia abajo. El equipo se abre y queda bloqueado: no cierra por telemando ni desde el controlador.', ETC],
   'Comprobá que no se puede cerrar': ['Se comprueba el bloqueo: se aprieta cerrar y el equipo tiene que seguir abierto.', ETC],
@@ -54,13 +55,13 @@ export const GUIA = {
 };
 // explicaciones propias de un paso en una misión: "misión:número de paso"
 export const PROPIAS = {
-  'bloqueo:10': ['El bloqueo no alcanza. Faltan comprobar ausencia de tensión, cortocircuitar y aterrar, y señalizar la zona. Son las cinco reglas de oro.', 'Cinco reglas de oro, Operación segura'],
-  'pertiga:6': ['Se informa que la maniobra local no fue satisfactoria. La operación con pértiga la ordena el Centro.', IT(1, '09')],
-  'pertiga:9': ['Después de abrir con pértiga, el equipo queda indisponible. El Centro lo señaliza en el SCADA.', IT(1, '10 y 12')],
+  'bloqueo:11': ['El bloqueo no alcanza. Faltan comprobar ausencia de tensión, cortocircuitar y aterrar, y señalizar la zona. Son las cinco reglas de oro.', 'Cinco reglas de oro, Operación segura'],
+  'pertiga:7': ['Se informa que la maniobra local no fue satisfactoria. La operación con pértiga la ordena el Centro.', IT(1, '09')],
+  'pertiga:10': ['Después de abrir con pértiga, el equipo queda indisponible. El Centro lo señaliza en el SCADA.', IT(1, '10 y 12')],
   'precaucion:4': ['Para trabajar con tensión se excluye el recierre. Si no se puede excluir, el trabajo se suspende.', IT(3, '02, trabajos con tensión')],
-  'precaucion:12': ['Trabajo terminado y personal retirado: se restituye la configuración inicial y se vuelve a incluir el recierre.', IT(3, '04, trabajos con tensión')],
+  'precaucion:13': ['Trabajo terminado y personal retirado: se restituye la configuración inicial y se vuelve a incluir el recierre.', IT(3, '04, trabajos con tensión')],
   'inspeccion:1': ['Desde abajo se miran la posición, los bornes, los aisladores y los descargadores, buscando golpes, corrosión o conexiones flojas.', 'RP 48937, punto 4.3'],
-  'inspeccion:8': ['El operador informa la anomalía y no repara. El Centro carga el reclamo para el área que corresponde.', 'RP 48937, pasos 8.1.10 y 8.1.11'],
+  'inspeccion:9': ['El operador informa la anomalía y no repara. El Centro carga el reclamo para el área que corresponde.', 'RP 48937, pasos 8.1.10 y 8.1.11'],
 };
 export const guiaDe = (m, i) => PROPIAS[`${m.id}:${i}`] || GUIA[m.pasos[i].t] || [m.pasos[i].a, ''];
 export const textoSeg = (s) => `${s.t}. ${s.d}`;
@@ -103,7 +104,7 @@ export class Demo {
     if (sig()) return; await this.explicar(guiaDe(m, i), p.t); const t = p.t;
     if (p.radio) { await this.accion('Radio'); if (p.pregunta) { if (p.pregunta.voz) await this.voces(); await this.opcion(p.pregunta.ok(J)); } }
     else if (/número/.test(t)) await this.accion('Ver número'); else if (/indicador/.test(t)) await this.accion('Ver indicador'); else if (/^Subí la escalera/.test(t)) await this.accion('Subir');
-    else if (/^Abrí la puerta/.test(t)) await this.accion('Abrir puerta'); else if (/^Cerrá la puerta/.test(t)) await this.accion('Cerrar puerta'); else if (/^Bajá de/.test(t)) await this.accion('Bajar');
+    else if (/^Abrí la puerta/.test(t)) await this.accion('Abrir puerta'); else if (/^Cerrá la puerta/.test(t)) await this.accion('Cerrar puerta'); else if (/^Llaveá/.test(t)) await this.accion('Cerrar candado'); else if (/^Bajá de/.test(t)) await this.accion('Bajar');
     else if (/gancho/.test(t)) { await this.accion('Usar pértiga'); await this.accion(/^Bajá/.test(t) ? 'Bajar gancho' : 'Subir gancho'); }
     else if (/gabinete$/.test(t)) await this.accion('Ver llaves TM'); else if (/registro de fallas/.test(t)) await B('malf');
     else if (/llaves TM/.test(t)) { await this.accion('Ver llaves TM'); await this.jugar(0.8); for (const k of ['ca1', 'ca2', 'bat']) { this.activar('tm:' + k); await this.jugar(1); } }

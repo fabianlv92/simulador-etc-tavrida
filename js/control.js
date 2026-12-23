@@ -25,7 +25,7 @@ export class Control {
       grupo: 1,
       malf: false, alarma: false, bloqueo: false, protActiva: false,
       contraste: 0.6,
-      puerta: false, usbTapa: false, usb: false,
+      puerta: false, candado: true, usbTapa: false, usb: false, // candado: true cuando está llaveado
       telarm: { sel: 'RC_32416', con: false, reg: null, error: '' }, // programa de la computadora
       fuente: true, // tensión del lado fuente
       falla: null, // null | 'transitoria' | 'permanente'

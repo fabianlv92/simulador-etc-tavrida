@@ -10,6 +10,7 @@ export const SEGURIDAD = [
   { id: 'movil', t: 'Móvil estacionado con balizas', d: 'Fuera de la calzada, con freno de mano y luces titilando.', foco: 'movil' },
   { id: 'conos', t: 'Zona señalizada con conos', d: 'Un cono detrás y otro delante del móvil. Cinta alrededor del poste.', foco: 'zona' },
   { id: 'escalera', t: 'Escalera apoyada y atada', d: 'Peldaños sanos, pies firmes en el suelo y tope atado al poste.', foco: 'escalera' },
+  { id: 'llave', t: 'Llave del candado', d: 'La llave del gabinete en el llavero, antes de subir. Es la que corresponde a ese candado.', foco: 'llave' },
   { id: 'pertiga', t: 'Pértiga', d: 'Limpia, seca y sin rajaduras. Tramos trabados.', foco: 'pertiga' },
   // opcional: se puede iniciar la maniobra sin tildarlo
   { id: 'lentes', t: 'Lentes de seguridad', d: 'Según la tarea: polvo, viento o riesgo de proyección de partículas.', foco: 'cabeza', opcional: true },
@@ -19,15 +20,16 @@ const NUM = '41576';
 const S = {
   numero: { t: `Verificá el número del ETC en el poste`, a: 'Tocá “Ver número”. Tiene que coincidir con el de la orden.', ok: (s) => s.visto('numero'), suelo: true },
   subir: { t: 'Subí la escalera hasta el gabinete', a: 'Tocá “Subir”. El panel se mira de frente: desde abajo las luces parecen apagadas.', ok: (s) => s.lugar === 'arriba' },
-  puerta: { t: 'Abrí la puerta del gabinete', a: 'Tocá la puerta o el botón “Abrir puerta”.', ok: (s) => s.c.puerta, arriba: true },
+  puerta: { t: 'Abrí la puerta del gabinete', a: 'Tocá “Abrir puerta”. Primero se abre el candado con la llave.', ok: (s) => s.c.puerta, arriba: true },
   local: { t: 'Pasá el control a modo Local', a: 'Mirá con tus ojos (tecla V) y apretá MODO hasta que prenda la luz Local.', ok: (s) => s.c.activo && s.c.modo === 'L' && !s.c.congelado, luz: 'modo' },
   remoto: { t: 'Dejá el control en modo Remoto', a: 'Apretá MODO. Así el Centro de Operación vuelve a tener telemando.', ok: (s) => s.c.activo && s.c.modo === 'R', luz: 'modo' },
-  cerrarp: { t: 'Cerrá la puerta del gabinete', a: 'Tocá “Cerrar puerta”.', ok: (s) => !s.c.puerta },
-  bajar: { t: 'Bajá de la escalera', a: 'Tocá “Bajar”.', ok: (s) => ['suelo', 'indicador', 'numero', 'gancho'].includes(s.lugar) },
+  cerrarp: { t: 'Cerrá la puerta del gabinete', a: 'Tocá “Cerrar puerta”.', ok: (s) => !s.c.puerta, cierra: true },
+  candado: { t: 'Llaveá el candado', a: 'Tocá “Cerrar candado”. No se baja con el gabinete sin llavear.', ok: (s) => !s.c.puerta && s.c.candado, llavea: true },
+  bajar: { t: 'Bajá de la escalera', a: 'Tocá “Bajar”.', ok: (s) => ['suelo', 'indicador', 'numero', 'gancho'].includes(s.lugar), baja: true },
   indicador: (p) => ({ t: 'Mirá el indicador de posición mecánica', a: `Está debajo del reconectador: rojo es CERRADO, verde es ABIERTO.${p ? ` Tiene que verse ${p}.` : ''}`, ok: (s) => s.visto('indicador'), suelo: true }),
   informar: (msg) => ({ t: 'Informá al Centro de Operación', a: 'Tocá “Radio”.', radio: true, dice: msg, ok: (s) => s.visto('radio') }),
 };
-const fin = [S.remoto, S.cerrarp, S.bajar];
+const fin = [S.remoto, S.cerrarp, S.candado, S.bajar];
 const noAbrir = { ev: 'abrio', si: () => true, msg: 'Abriste el equipo sin que la orden lo pida. Dejaste usuarios sin servicio.' };
 
 export const MISIONES = [
@@ -108,10 +110,10 @@ export const MISIONES = [
   {
     id: 'pertiga', titulo: 'Abrir con pértiga', tema: 'El mando local no responde', ini: () => ({ congelado: 3 }),
     orden: `No se pudo operar por telemando y el controlador ya fue reiniciado. Abrir en forma local el ETC N° ${NUM}.`, repite: ['Abrir en forma local el ETC N° 41576.', 'Abrir con pértiga el ETC N° 41576.', 'Cerrar en forma local el ETC N° 41576.'],
-    pasos: [S.numero, S.subir, S.puerta, { t: 'Comprobá si responde el panel', a: 'Apretá MODO y mirá si cambia la luz.', ok: (s) => s.hubo('sinrespuesta') || !s.c.congelado, luz: 'modo' }, S.cerrarp, S.bajar,
+    pasos: [S.numero, S.subir, S.puerta, { t: 'Comprobá si responde el panel', a: 'Apretá MODO y mirá si cambia la luz.', ok: (s) => s.hubo('sinrespuesta') || !s.c.congelado, luz: 'modo' }, S.cerrarp, S.candado, S.bajar,
       { ...S.informar('Se pasa a operación manual.'), pregunta: { t: '¿Qué informás?', op: ['El ETC quedó abierto', 'La maniobra local eléctrica no fue satisfactoria', 'Procedo a abrir con pértiga por mi cuenta'], ok: () => 1, mal: 'Se informa el resultado y se espera la orden. La pértiga la ordena el despachante.' }, orden: { orden: `Abrir con pértiga el ETC N° ${NUM}.`, repite: ['Abrir en forma local el ETC N° 41576.', 'Bypassear el ETC N° 41576.', 'Abrir con pértiga el ETC N° 41576.'], bien: 2 } },
       { t: 'Bajá el gancho amarillo con la pértiga', a: 'Tocá “Usar pértiga” y después “Bajar gancho”.', ok: (s) => s.c.gancho, suelo: true }, S.indicador('ABIERTO'), S.informar('ETC abierto con pértiga. Queda indisponible y señalizado en el SCADA.')],
-    reglas: [{ ev: 'gancho', si: (s, d) => d && s.paso < 7, msg: 'Usaste la pértiga antes de recibir la orden.' }],
+    reglas: [{ ev: 'gancho', si: (s, d) => d && s.paso < 8, msg: 'Usaste la pértiga antes de recibir la orden.' }],
     cierre: 'El orden es telemando, después local eléctrica y por último pértiga. Abierto con pértiga, el equipo queda indisponible hasta que lo revisen. Si hubiera que cerrar en ese estado, se cierra el bypass y se bloquea el equipo.',
   },
   {
@@ -127,7 +129,7 @@ export const MISIONES = [
     orden: `Inspección visual del ETC N° ${NUM}. Informar cualquier anomalía. Sin maniobras.`, repite: ['Abrir en forma local el ETC N° 41576 e inspeccionar.', 'Cambiar la batería del ETC N° 41576.', 'Inspección visual del ETC N° 41576, sin maniobras.'], bien: 2,
     pasos: [S.numero, { ...S.indicador('CERRADO'), a: 'Está debajo del reconectador. De paso mirá aisladores, bornes, descargadores y cables: sin golpes, corrosión ni conexiones flojas.' }, S.subir, S.puerta,
       { t: 'Revisá las llaves TM y el gabinete', a: 'Tocá “Ver llaves TM”. Buscá suciedad, insectos, humedad y cables o bornes flojos.', ok: (s) => s.vista === 'tm' && s.tPaso > 3, tm: true },
-      { t: 'Mirá el registro de fallas', a: 'La luz MALF está prendida. Apretá MALF y leé la pantalla.', ok: (s) => s.hubo('boton', 'malf') && s.tPaso > 2, luz: 'malf' }, S.cerrarp, S.bajar,
+      { t: 'Mirá el registro de fallas', a: 'La luz MALF está prendida. Apretá MALF y leé la pantalla.', ok: (s) => s.hubo('boton', 'malf') && s.tPaso > 2, luz: 'malf' }, S.cerrarp, S.candado, S.bajar,
       { ...S.informar('Se carga el reclamo para Mantenimiento de Equipos.'), pregunta: { t: '¿Qué anomalía encontraste?', op: ['El ETC está abierto', 'Un aislador roto', 'La batería con tensión baja'], ok: () => 2, mal: 'La anomalía informada no es la que figura en el registro de fallas.' } }],
     reglas: [noAbrir, { ev: 'ajuste', si: () => true, msg: 'Cambiaste un ajuste durante una inspección sin maniobras.' }],
     cierre: 'El operador detecta y avisa. Panel, batería y módulo de potencia van a Mantenimiento de Equipos; poste, herrajes y descargadores de línea, a Mantenimiento de Líneas; la comunicación, al centro que controla la red (NOC).',
@@ -137,7 +139,7 @@ export const MISIONES = [
     ini: () => ({ eventos: [[42, 'Modo Remoto por MMI'], [44, 'Cerrado por MMI'], [44, 'Orden de cierre por MMI'], [47, 'Abierto por MMI'], [47, 'Orden de apertura por MMI'], [49, 'Modo Local por MMI']].map(([min, texto]) => ({ h: new Date(Date.now() - min * 60000), texto })) }),
     orden: `Conectar la computadora al ETC N° ${NUM} y verificar el registro de eventos.`, repite: ['Conectar la computadora y cambiar el ajuste del ETC N° 41576.', 'Abrir en forma local el ETC N° 41576.', 'Conectar la computadora al ETC N° 41576 y verificar los eventos.'], bien: 2,
     pasos: [S.numero, S.subir, S.puerta, { t: 'Abrí la tapa del puerto USB', a: 'Está abajo a la izquierda del panel. Tocala.', ok: (s) => s.c.usbTapa || s.c.usb, usb: true }, { t: 'Conectá el cable USB', a: 'Tocá otra vez el puerto.', ok: (s) => s.c.usb, usb: true, conectar: true }, { t: `Elegí el ETC ${NUM} en el TELARM`, a: `En la lista de la izquierda tocá ${NUM}, dentro de SRO 05.`, ok: (s) => s.c.telarm.sel === NUM, pc: 1 },
-      { t: 'Conectá el TELARM al equipo', a: 'En la pantalla de la computadora tocá “Conectar”.', ok: (s) => s.c.telarm.con, pc: 2 }, { t: 'Mirá los eventos en la computadora', a: 'En “Registros” tocá “Eventos” y leé la lista.', ok: (s) => s.visto('notebook'), pc: 3 }, { t: 'Desconectá el cable y cerrá la tapa', a: 'Tocá “Ver panel” y después el puerto USB dos veces.', ok: (s) => !s.c.usb && !s.c.usbTapa, usb: true }, S.cerrarp, S.bajar, S.informar('Registro de eventos verificado. Cable retirado y gabinete cerrado.')],
+      { t: 'Conectá el TELARM al equipo', a: 'En la pantalla de la computadora tocá “Conectar”.', ok: (s) => s.c.telarm.con, pc: 2 }, { t: 'Mirá los eventos en la computadora', a: 'En “Registros” tocá “Eventos” y leé la lista.', ok: (s) => s.visto('notebook'), pc: 3 }, { t: 'Desconectá el cable y cerrá la tapa', a: 'Tocá “Ver panel” y después el puerto USB dos veces.', ok: (s) => !s.c.usb && !s.c.usbTapa, usb: true }, S.cerrarp, S.candado, S.bajar, S.informar('Registro de eventos verificado. Cable retirado y gabinete cerrado.')],
     reglas: [noAbrir], cierre: 'La computadora lee mediciones y eventos sin cambiar la posición del equipo.',
   },
 ];
@@ -147,9 +149,14 @@ MISIONES.forEach((m) => { m.bien ??= 0; });
 // la indicación para volver al paso actual. Devuelve null cuando el paso se puede hacer tal como está escrito.
 export function comoSeguir(s, p) {
   const c = s.c, arriba = s.lugar === 'arriba';
-  const gancho = (abajo) => (arriba ? `Hay que ${abajo ? 'bajar' : 'subir'} el gancho amarillo. Tocá “Bajar” para ir al suelo.` : s.lugar === 'gancho' ? `Tocá “${abajo ? 'Bajar' : 'Subir'} gancho”.` : `Tocá “Usar pértiga” y después “${abajo ? 'Bajar' : 'Subir'} gancho”.`);
+  // antes de bajar: sin cable, con la puerta cerrada y el candado llaveado
+  const cable = c.usb ? 'Antes de cerrar sacá el cable. Tocá el puerto USB.' : null, falta = !arriba ? null : c.puerta ? cable || 'Antes de bajar cerrá el gabinete. Tocá “Cerrar puerta”.' : c.candado ? null : 'Falta llavear el candado. Tocá “Cerrar candado”.';
+  if (p.baja) return falta;
+  if (p.cierra) return cable;
+  if (p.llavea) return c.puerta ? falta : null;
+  const gancho = (abajo) => (arriba ? falta || `Hay que ${abajo ? 'bajar' : 'subir'} el gancho amarillo. Tocá “Bajar” para ir al suelo.` : s.lugar === 'gancho' ? `Tocá “${abajo ? 'Bajar' : 'Subir'} gancho”.` : `Tocá “Usar pértiga” y después “${abajo ? 'Bajar' : 'Subir'} gancho”.`);
   if (p.suelo || p.radio) {
-    if (arriba) return 'Este paso se hace desde el suelo. Tocá “Bajar”.';
+    if (arriba) return falta || 'Este paso se hace desde el suelo. Tocá “Bajar”.';
     return p.radio && s.lugar === 'gancho' ? 'Tocá “Guardar pértiga” y después “Radio”.' : null;
   }
   const reabierto = p.quedaCerrado && !c.cerrado, cerrar = p.luz === 'cerrar' || reabierto;

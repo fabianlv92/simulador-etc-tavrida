@@ -100,6 +100,10 @@ export class Operador {
       const gb = new THREE.BufferGeometry(); gb.setAttribute('position', new THREE.Float32BufferAttribute(vs, 3)); gb.setIndex(ix); gb.computeVertexNormals(); this.barbijo.add(new THREE.Mesh(gb, new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.85, side: THREE.DoubleSide })));
     } this.barbijo.applyMatrix4(inv); cab.add(this.barbijo); this.barbijo.traverse((q) => { q.castShadow = true; });
     R.position.set(-0.175, this.p.cinturon ? new THREE.Box3().setFromObject(this.p.cinturon, true).max.y - 0.03 : 1, 0.075); R.rotation.y = -0.9; R.applyMatrix4(ip); pel.add(R); this.radioFunda = [R.position.clone(), R.quaternion.clone(), R.scale.clone()]; this.usaRadio = { meta: 0, k: 0 };
+    // llavero con la llave del candado, del lado izquierdo del cinturón
+    const Q = this.llavero = new THREE.Group(), lat = new THREE.MeshStandardMaterial({ color: 0xd9b45a, metalness: 0.9, roughness: 0.3 }), ace = new THREE.MeshStandardMaterial({ color: 0xb9bdc2, metalness: 0.9, roughness: 0.3 }), aro = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0018, 8, 24), ace); Q.add(aro);
+    [[-0.22, lat], [0.10, ace], [0.36, lat]].forEach(([g, m], i) => { const k = new THREE.Group(); k.rotation.z = g; const o = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0032, 8, 18), m), v = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.034, 0.002), m); o.position.y = -0.024; v.position.y = -0.049; k.add(o, v); k.position.z = (i - 1) * 0.004; Q.add(k); });
+    Q.position.set(0.128, this.p.cinturon ? new THREE.Box3().setFromObject(this.p.cinturon, true).min.y - 0.006 : 0.95, 0.118); Q.rotation.y = 0.6; Q.applyMatrix4(ip); pel.add(Q); Q.traverse((o) => { o.castShadow = true; });
     for (const x of [this.logoCasco, ...L.children, r1, r2]) x.castShadow = true;
     // correa de posicionamiento alrededor del poste
     const cu = new THREE.CatmullRomCurve3([V(-0.17, 0, 0.62), V(-0.24, 0.02, 0.2), V(-0.23, 0.03, -0.13), V(0, 0.03, -0.19), V(0.23, 0.03, -0.13), V(0.24, 0.02, 0.2), V(0.17, 0, 0.62)]);
@@ -112,7 +116,7 @@ export class Operador {
   vestir() {
     const e = this.epp, P = this.p, f = this.primera;
     P.cara.visible = !f; P.casco.visible = !!e.casco && !f; this.logoCasco.visible = this.barbijo.visible = P.casco.visible; this.lentes.visible = !!e.lentes && !f;
-    P.guantes.visible = !!e.guantes; P.manos.visible = !e.guantes; P.cinturon.visible = P.cinta.visible = !!e.cinturon; this.radio.visible = !!e.radio; P.zapatos.material = e.zapaton ? this.zapElec : this.zapNormal;
+    P.guantes.visible = !!e.guantes; P.manos.visible = !e.guantes; P.cinturon.visible = P.cinta.visible = !!e.cinturon; this.radio.visible = !!e.radio; this.llavero.visible = !!e.llave; P.zapatos.material = e.zapaton ? this.zapElec : this.zapNormal;
   }
 
   // gira un hueso para que apunte del punto A hacia B
