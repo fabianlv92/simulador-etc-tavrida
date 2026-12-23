@@ -66,6 +66,7 @@ export class Sonido {
   // ---------- voces ----------
   // Se dicen de a una. "empieza" recibe la duración estimada, para mostrar el globo o el subtítulo.
   decir(quien, t, empieza) { const n = this.turno; this.cola = this.cola.then(() => (n === this.turno ? this.hablar(quien, t, empieza) : null)).catch(() => {}); return this.cola; }
+  pausa(s) { const n = this.turno; this.cola = this.cola.then(() => (n === this.turno ? new Promise((r) => { this.fin = r; setTimeout(r, s * 1000); }) : null)); }
   callar() { this.turno++; this.cola = Promise.resolve(); try { this.sonando?.stop(); } catch { /* ya terminó */ } this.fin?.(); window.speechSynthesis?.cancel(); }
   vozPy() { return window.speechSynthesis?.getVoices().find((v) => /^es[-_]PY/i.test(v.lang) && /mario/i.test(v.name)); } // voz masculina paraguaya de Microsoft Edge
   async clip(f) {

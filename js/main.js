@@ -108,6 +108,17 @@ function hablar(quien, t, extra = '') {
   });
 }
 const radio = (t, extra) => hablar('centro', t, extra);
+let turnoRadio = 0;
+function porRadio(t, resp, extra) { // en el terreno el operador se lleva la radio a la boca mientras habla con el Centro
+  const n = ++turnoRadio, suelo = ['suelo', 'numero', 'indicador'].includes(J.lugar) && op.epp.radio && J.enJuego; let antes = null;
+  if (suelo) { if (J.lugar !== 'suelo') { volverAlSuelo(); acciones(); } op.tomarRadio(); if (!op.primera) { antes = [C.dist, C.pit]; verDeFrente(); } son.pausa(0.95); }
+  hablar('operador', t); if (resp) radio(resp, extra);
+  son.cola.then(() => { if (n !== turnoRadio) return; op.guardarRadio(); if (antes && J.lugar === 'suelo') [C.dist, C.pit] = antes; });
+}
+function verDeFrente() { // busca un lugar despejado para la cámara, delante del operador
+  const p = op.g.position, r = op.g.rotation.y, d = 2.5; C.pit = 0.06; C.dist = d;
+  C.yaw = r + ([-0.6, 0.6, -0.95, 0.95, -1.4, 1.4, 0.1].find((a) => [0.5, 1].every((k) => !choca(p.x + Math.sin(r + a) * d * k, p.z + Math.cos(r + a) * d * k))) ?? -0.6);
+}
 function callar() { son.callar(); for (const i of ['subt', 'dichoOp', 'dichoComp']) $(i).hidden = true; }
 const pg = V();
 function ubicarGlobos() { // el globo sigue la cabeza; con la vista propia queda abajo, sobre la barra
@@ -207,9 +218,9 @@ function usarTelarm(a) {
   eq.refrescar(); acciones();
 }
 function hablarRadio() {
-  const p = pasoActual(); if (!p?.radio) { radio(ADELANTE); return; }
+  const p = pasoActual(); if (!p?.radio) { callar(); porRadio(RADIO[0].t, ADELANTE); return; }
   const ult = J.mision.pasos[J.paso + 1] == null, hora = new Date().toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit', hour12: false });
-  const listo = (dicho) => { J.vistas.add('radio'); const m = p.dice || `ETC N° ${NUMERO} ${control.cerrado ? 'cerrado' : 'abierto'}.`; callar(); hablar('operador', dicho || m); radio(respuesta(p, m), ult ? ` Registrado a las ${hora}.` : ''); };
+  const listo = (dicho) => { J.vistas.add('radio'); const m = p.dice || `ETC N° ${NUMERO} ${control.cerrado ? 'cerrado' : 'abierto'}.`; callar(); porRadio(dicho || m, respuesta(p, m), ult ? ` Registrado a las ${hora}.` : ''); };
   if (!p.pregunta) return listo(); if (p.pregunta.voz) { callar(); radio(p.pregunta.voz); } modal((t) => { t.append(el('span', p.pregunta.quien || 'Informe por radio', 'quien'), el('h2', p.pregunta.t)); p.pregunta.op.forEach((o, i) => t.append(boton(o, () => { if (i !== p.pregunta.ok(J)) error(p.pregunta.mal); cerrarModal(); listo(o); }))); });
 }
 
@@ -255,7 +266,7 @@ $('frases').lastElementChild.append(...RADIO.map((f) => boton(f.t, () => { son.i
 const pasoActual = () => (J.mision && J.enJuego ? J.mision.pasos[J.paso] : null);
 function error(m) { if (J.errores.includes(m)) return; J.errores.push(m); son.error(); aviso(m, 'mal'); }
 function reiniciarEscena() {
-  callar(); J.orden = null;
+  callar(); J.orden = null; op.guardarRadio?.(true);
   tareas.length = 0; T.via = []; T.r = null; T.fin = false; J.ocupado = false; J.lugar = 'suelo'; J.perF = null; J.perToca = 0; J.usbListo = false; op.modo = 'suelo'; op.alt = 0; op.primera = false; op.soltar('R'); op.mano.R.w = 0; op.correa.visible = false; op.g.position.set(1.5, 0, 3.4); op.g.rotation.set(0, 0.25, 0); op.vel = 0;
   eq.nb.visible = false; op.equipar({ casco: false, lentes: false, guantes: false, zapaton: false, cinturon: false, radio: false }); eq.anim.escalera = 0; eq.ponerEscalera(0); verCompanero(false); J.hablo = false; J.fijo = false; eq.senal.visible = false; eq.per.visible = false; J.escMeta = 0; J.seg = new Set(); mirarCentro();
 }
@@ -268,7 +279,7 @@ function elegir(m) {
 function ordenar(m, sigue) {
   let falladas = 0; J.fijo = true; modal((t) => {
     t.append(el('span', 'Centro de Operación de Distribución', 'quien'), el('h2', m.titulo || 'Nueva orden'), el('p', `“${m.orden}”`, 'orden'), el('p', m.pregunta || 'Repetí la orden recibida:'));
-    m.repite.forEach((r, i) => { const b = boton(r, () => { if (i === m.bien) { J.fijo = false; J.orden = m; cerrarModal(); callar(); hablar('operador', r); radio(PROCEDA); sigue?.(); } else { b.className = 'no'; b.disabled = true; son.error(); if (!falladas++) J.errores.push(m.pregunta ? 'La primera respuesta al despachante no fue la correcta.' : 'La orden no se repitió bien la primera vez.'); } }); t.append(b); });
+    m.repite.forEach((r, i) => { const b = boton(r, () => { if (i === m.bien) { J.fijo = false; J.orden = m; cerrarModal(); callar(); porRadio(r, PROCEDA); sigue?.(); } else { b.className = 'no'; b.disabled = true; son.error(); if (!falladas++) J.errores.push(m.pregunta ? 'La primera respuesta al despachante no fue la correcta.' : 'La orden no se repitió bien la primera vez.'); } }); t.append(b); });
   }); radio(m.orden);
 }
 function seguridad() {
@@ -298,8 +309,8 @@ function revisar(dt) {
   if (!J.ocupado) { const d = comoSeguir(J, p); if (d !== J.desvio) { J.desvio = d; mostrarPaso(); acciones(); } }
   if (p.ok(J)) { son.tilde(); if (p.orden) ordenar(p.orden); J.paso++; J.desvio = null; J.tPaso = 0; J.vistas.clear(); J.hechos = []; if (J.paso >= J.mision.pasos.length) { J.enJuego = false; esperar(3.2).then(terminar); $('objetivo').hidden = true; acciones(); } else { mostrarPaso(); acciones(); } }
 }
-function terminar() {
-  if (demo.activo) return;
+async function terminar() {
+  if (demo.activo) return; const mm = J.mision; await Promise.race([son.cola, new Promise((r) => { setTimeout(r, 14000); })]); if (J.mision !== mm || J.enJuego || demo.activo) return; // deja terminar la conversación
   const m = J.mision, s = Math.round(mundo.reloj.value - J.t0), pts = Math.max(0, 100 - J.errores.length * 15), ant = prefs.puntos[m.id] ?? -1; if (pts > ant) { prefs.puntos[m.id] = pts; guardar(); } son.exito();
   modal((t) => {
     t.append(el('h2', J.errores.length ? 'Misión cumplida, con observaciones' : 'Misión cumplida'), el('div', `${pts} puntos`, 'puntos'), el('p', `Tiempo: ${Math.floor(s / 60)} min ${s % 60} s`)); if (J.errores.length) { const u = el('ul'); J.errores.forEach((e) => u.append(el('li', e))); t.append(u); } t.append(el('p', m.cierre));
@@ -401,7 +412,7 @@ let nCarga = 0; const avance = () => { nCarga++; $('cargaBarra').style.width = M
     son.on = prefs.sonido; son.voz = prefs.voz; control.avisar('cambio'); eq.refrescar(); irMenu(); armarPost(); medir(); paso(0.016); renderer.compile(scene, cam); dibujar();
   } catch (e) { console.error(e); $('cargaTxt').textContent = 'No se pudo cargar el simulador. Recargá la página. Detalle: ' + e.message; return; }
   $('carga').style.opacity = 0; setTimeout(() => $('carga').remove(), PRUEBA ? 0 : 900);
-  window.SIM = { listo: true, demo, J, C, control, eq, op, comp, mundo, cam, scene, renderer, elegir, irMenu, hacer, activar, MISIONES, paso, dibujar, teclas, ponerNivel, correr(s, dt = 1 / 30) { return (async () => { for (let t = 0; t < s; t += dt) { paso(dt); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } })(); } };
+  window.SIM = { listo: true, demo, callar, porRadio, J, C, control, eq, op, comp, mundo, cam, scene, renderer, elegir, irMenu, hacer, activar, MISIONES, paso, dibujar, teclas, ponerNivel, correr(s, dt = 1 / 30) { return (async () => { for (let t = 0; t < s; t += dt) { paso(dt); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } })(); } };
   if (PRUEBA) return;
   let ant = performance.now(), n = 0, ac = 0;
   renderer.setAnimationLoop((t) => {

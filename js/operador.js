@@ -99,7 +99,7 @@ export class Operador {
       const cb = new THREE.CatmullRomCurve3(pc), N = 60, vs = [], ix = []; for (let i = 0; i <= N; i++) { const q = cb.getPoint(i / N); vs.push(q.x, q.y, q.z - 0.0075, q.x, q.y, q.z + 0.0075); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
       const gb = new THREE.BufferGeometry(); gb.setAttribute('position', new THREE.Float32BufferAttribute(vs, 3)); gb.setIndex(ix); gb.computeVertexNormals(); this.barbijo.add(new THREE.Mesh(gb, new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.85, side: THREE.DoubleSide })));
     } this.barbijo.applyMatrix4(inv); cab.add(this.barbijo); this.barbijo.traverse((q) => { q.castShadow = true; });
-    R.position.set(-0.175, this.p.cinturon ? new THREE.Box3().setFromObject(this.p.cinturon, true).max.y - 0.03 : 1, 0.075); R.rotation.y = -0.9; R.applyMatrix4(ip); pel.add(R);
+    R.position.set(-0.175, this.p.cinturon ? new THREE.Box3().setFromObject(this.p.cinturon, true).max.y - 0.03 : 1, 0.075); R.rotation.y = -0.9; R.applyMatrix4(ip); pel.add(R); this.radioFunda = [R.position.clone(), R.quaternion.clone(), R.scale.clone()]; this.usaRadio = { meta: 0, k: 0 };
     for (const x of [this.logoCasco, ...L.children, r1, r2]) x.castShadow = true;
     // correa de posicionamiento alrededor del poste
     const cu = new THREE.CatmullRomCurve3([V(-0.17, 0, 0.62), V(-0.24, 0.02, 0.2), V(-0.23, 0.03, -0.13), V(0, 0.03, -0.19), V(0.23, 0.03, -0.13), V(0.24, 0.02, 0.2), V(0.17, 0, 0.62)]);
@@ -189,6 +189,26 @@ export class Operador {
       }
       if (!dedo) this.agarre(l, 1);
     }
+    this.moverRadio(dt);
+  }
+  // toma la radio del cinturón con la mano derecha, la lleva a la boca y después la vuelve a guardar
+  tomarRadio() { if (this.epp.radio && this.modo === 'suelo') this.usaRadio.meta = 1; }
+  guardarRadio(ya) { this.usaRadio.meta = 0; if (ya) this.usaRadio.k = 0; }
+  moverRadio(dt) {
+    const u = this.usaRadio, R = this.radio, l = 'R', H = this.h; if (this.modo !== 'suelo') this.guardarRadio(true);
+    u.k = u.meta ? Math.min(1, u.k + dt / 1.0) : Math.max(0, u.k - dt / 1.1);
+    [R.position, R.quaternion, R.scale].forEach((x, i) => x.copy(this.radioFunda[i])); if (u.k <= 0) return; R.updateWorldMatrix(true, false);
+    const G = this.g.quaternion, W = (x, y, z) => V(-x, y, z).applyQuaternion(G), A = 0.38, i = suave(u.k / A), s = suave((u.k - A) / (1 - A)); // W: x derecha, y arriba, z adelante
+    const cin = R.getWorldPosition(V()), qc = R.getWorldQuaternion(new THREE.Quaternion());
+    // en la boca: el frente mira a la cara y la antena queda inclinada hacia afuera
+    const arr = W(0.42, 0.86, 0.30).normalize(), fr = W(-0.10, 0, -1); fr.addScaledVector(arr, -fr.dot(arr)).normalize(); const qb = new THREE.Quaternion().setFromRotationMatrix(m1.makeBasis(arr.clone().cross(fr), arr, fr));
+    const boca = this.ojos().add(W(0.012, -0.075, 0.065)).addScaledVector(arr, -0.035), pos = cin.clone().lerp(boca, s).add(W(0.05, 0, 0.13).multiplyScalar(Math.sin(Math.PI * s))), q = qc.clone().slerp(qb, s);
+    const ade = W(0.05, -0.9, 0.35).lerp(W(-0.45, 0.82, 0.30), s).normalize(), dorso = W(1, 0, 0.1).lerp(W(0.72, 0.1, 0.65), s).normalize();
+    const mun = pos.clone().addScaledVector(dorso, 0.042).addScaledVector(ade, -0.095), rep = H[l + 'Hand'].getWorldPosition(V()), qm = H[l + 'Hand'].getWorldQuaternion(new THREE.Quaternion());
+    this.dosHuesos(l + 'UpperArm', l + 'Forearm', l + 'Hand', rep.lerp(mun, i), W(0.55, -1, -0.25)); this.orientar(l, ade, dorso);
+    if (i < 1) { const qf = H[l + 'Hand'].getWorldQuaternion(new THREE.Quaternion()); H[l + 'Hand'].parent.getWorldQuaternion(q1).invert(); H[l + 'Hand'].quaternion.copy(q1.multiply(qm.slerp(qf, i))); H[l + 'Hand'].updateMatrixWorld(true); }
+    this.agarre(l, 0.72 * i); if (s <= 0) return;
+    const p = R.parent; p.updateWorldMatrix(true, false); R.position.copy(p.worldToLocal(pos)); R.quaternion.copy(p.getWorldQuaternion(q1).invert()).multiply(q);
   }
   // parpadeo, mirada y boca al hablar
   hablar(s) { this.rostro.habla = s; }
