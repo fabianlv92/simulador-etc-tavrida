@@ -11,7 +11,7 @@ import { Control } from './control.js';
 import { Sonido } from './sonido.js';
 import { AZAR, CONTESTA, COMPANERO_ESCALERA, ADELANTE, PROCEDA, ORDEN_LIBRE, RADIO, respuesta } from './frases.js';
 import { Demo } from './demo.js';
-import { SEGURIDAD, MISIONES, AYUDA_BOTON } from './misiones.js';
+import { SEGURIDAD, MISIONES, AYUDA_BOTON, comoSeguir } from './misiones.js';
 
 const $ = (i) => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PRUEBA = new URLSearchParams(location.search).has('prueba');
@@ -80,9 +80,9 @@ function camara(dt) {
   else if (J.lugar === 'numero') { des.set(1.75, 1.72, 0.25); mir.set(0.15, 2.0, 0); fov = 46 / C.zoom; }
   else if (J.lugar === 'indicador' || J.lugar === 'gancho') { des.set(op.g.position.x, 1.70, op.g.position.z); mir.copy(J.lugar === 'indicador' ? eq.indPos : eq.ganPos); if (J.lugar === 'gancho') mir.y -= 0.12; fov = (J.lugar === 'indicador' ? 9.5 : 15) / C.zoom * (asp < 1 ? 1.5 : 1); k = 4; }
   else if (op.primera && J.lugar === 'arriba') {
-    const tm = J.vista === 'tm', nb = J.vista === 'nb'; des.copy(OJO); if (tm) des.set(-0.10, GAB.y + 0.40, FRENTE + 0.44); if (nb) des.set(0.10, GAB.y + 0.50, FRENTE + 0.46);
-    if (nb) mir.set(0.45, GAB.y - 0.015, FRENTE + 0.08); else if (tm) mir.set(-0.11, GAB.y + 0.215, FRENTE); else mir.set(CPM.x, CPM.y - 0.006, FRENTE); if (!control.puerta) mir.set(0, GAB.y + 0.45, FRENTE);
-    const need = tm ? 0.24 : nb ? 0.42 : 0.262; fov = control.puerta ? Math.max(tm ? 32 : nb ? 44 : 37, 2 * Math.atan(need / 2 / 0.5 / asp) * 57.3) : Math.max(62, 40 / asp); fov /= C.zoom; k = 7;
+    const tm = J.vista === 'tm', nb = J.vista === 'nb'; des.copy(OJO); if (tm) des.set(-0.10, GAB.y + 0.40, FRENTE + 0.44); if (nb) eq.nbP.localToWorld(des.set(-0.01, 0.02, 0.44)); // de frente a la pantalla, para leer el registro
+    if (nb) eq.nbP.localToWorld(mir.set(0, -0.035, 0)); else if (tm) mir.set(-0.11, GAB.y + 0.215, FRENTE); else mir.set(CPM.x, CPM.y - 0.006, FRENTE); if (!control.puerta) mir.set(0, GAB.y + 0.45, FRENTE);
+    const need = tm ? 0.24 : nb ? 0.40 : 0.262; fov = control.puerta ? Math.max(tm ? 32 : nb ? 43 : 37, 2 * Math.atan(need / 2 / 0.5 / asp) * 57.3) : Math.max(62, 40 / asp); fov /= C.zoom; k = 7;
   } else if (op.primera && J.lugar === 'suelo') { des.copy(op.ojos()); mir.copy(des).add(V(Math.sin(op.g.rotation.y), 0, Math.cos(op.g.rotation.y))); fov = 62 / C.zoom; k = 18; }
   else {
     const p = op.g.position, sube = J.lugar !== 'suelo'; C.foco.lerp(V(p.x, p.y + (sube ? 1.35 : 1.25) + 0.36 * limitar((2.3 - C.dist) / 1.5, 0, 1), p.z), Math.min(1, dt * 8)); const d = C.dist * (asp < 1 ? 1.25 : 1), cp = Math.cos(C.pit);
@@ -175,14 +175,17 @@ async function bajar() {
 }
 let tapQ = 0;
 async function tocar(p, f, t = 0.30) { const id = ++tapQ; const izq = false; op.estirar(izq ? 'L' : 'R', p); await esperar(t); f(); await esperar(0.34); if (id === tapQ) op.soltar('R'); }
+const VER_PC = 'Primero mirá los eventos: tocá “Ver computadora”.';
 async function moverPuerta() {
-  const abrir = !control.puerta; if (!abrir && control.usb) { aviso('Primero desconectá el cable USB.', 'mal'); return; } if (!abrir && control.usbTapa) control.usbTapa = false; J.vista = 'panel'; mirarCentro();
+  const abrir = !control.puerta; if (!abrir && control.usb) { aviso(pasoActual()?.pc ? VER_PC : 'Primero desconectá el cable USB.', 'mal'); return; } if (!abrir) { control.usbTapa = false; J.usbListo = false; } J.vista = 'panel'; mirarCentro();
   const x = abrir ? GAB.w / 2 - 0.045 : -GAB.w / 2 - 0.18; op.estirar('R', V(Math.max(x, -0.3), GAB.y + 0.43, FRENTE + (abrir ? 0.11 : 0.24)), 'agarre'); await esperar(0.45); son.puerta(); control.puerta = abrir; control.avisar('puerta', abrir); control.avisar('cambio'); await esperar(0.45); op.soltar('R');
 }
 function pulsar(id) { if (!control.puerta || J.lugar !== 'arriba') return; J.vista = 'panel'; tocar(eq.posBoton(id), () => { eq.bot[id].t = 0.16; son.boton(); control.pulsar(id); }); }
 function moverTM(k) { if (!control.puerta || J.lugar !== 'arriba') return; J.vista = 'tm'; tocar(eq.posTM(k).add(V(0, control.tm[k] ? 0.008 : -0.008, 0)), () => { son.llave(); control.moverTM(k); }, 0.34); }
 function usarUsb() {
   if (!control.puerta || J.lugar !== 'arriba') return; J.vista = 'panel'; tocar(eq.posUsb(), () => {
+    const p = pasoActual(); if (control.usb && p?.pc) return aviso(VER_PC, 'mal'); // un toque de más no saca el cable
+    if (p?.conectar || p?.pc) J.usbListo = false;
     son.boton(); if (control.usb) { control.usb = false; eq.nb.visible = false; aviso('Cable USB desconectado.'); } else if (!control.usbTapa) { control.usbTapa = true; aviso('Tapa del puerto USB abierta.'); } else if (J.usbListo) { control.usbTapa = false; J.usbListo = false; aviso('Tapa del puerto USB cerrada.'); }
     else { control.usb = true; J.usbListo = true; eq.nb.visible = true; aviso('Cable USB conectado.', 'bien'); } control.avisar('usb'); control.avisar('cambio');
   }, 0.36);
@@ -197,15 +200,15 @@ function hablarRadio() {
 
 function acciones() {
   const c = $('acciones'); c.replaceChildren(); if (!J.enJuego || J.foco) return; const L = J.lugar, p = pasoActual(), P = (t, f, k, guia) => { const b = boton(t, () => { son.iniciar(); f(); }, guia && prefs.ayudas ? 'guia' : ''); if (k) { const q = el('kbd', k.toUpperCase()); b.append(q); b.dataset.k = k; } b.disabled = J.ocupado; c.append(b); };
-  const g = (txt) => !!p && new RegExp(txt, 'i').test(p.a);
+  const g = (txt) => !!p && new RegExp(txt, 'i').test(J.desvio || p.a);
   if (['suelo', 'numero', 'indicador'].includes(L)) {
     if (L !== 'suelo') P('Volver', volverAlSuelo, 'q'); if (L !== 'numero') P('Ver número', () => hacer(irNumero), '1', g('Ver número')); if (L !== 'indicador') P('Ver indicador', () => hacer(irIndicador), '2', g('debajo del reconectador'));
     P('Usar pértiga', () => hacer(irGancho), '3', g('Usar pértiga')); P('Subir', () => hacer(subir), 'e', g('“Subir”')); P('Radio', hablarRadio, 'r', g('Radio'));
-  } else if (L === 'gancho') { P('Guardar pértiga', () => hacer(dejarPertiga), 'q'); P(control.gancho ? 'Subir gancho' : 'Bajar gancho', () => hacer(() => usarGancho(!control.gancho)), 'e', !!p && /gancho/i.test(p.t));
+  } else if (L === 'gancho') { P('Ver número', () => hacer(irNumero), '1', g('Ver número')); P('Guardar pértiga', () => hacer(dejarPertiga), 'q', g('Guardar pértiga')); P(control.gancho ? 'Subir gancho' : 'Bajar gancho', () => hacer(() => usarGancho(!control.gancho)), 'e', !!p && (/gancho/i.test(p.t) || g('gancho”')));
     P('Ver indicador', () => hacer(irIndicador), '2', g('debajo del reconectador')); P('Subir', () => hacer(subir), '3', g('“Subir”')); }
   else if (L === 'arriba') {
     P(control.puerta ? 'Cerrar puerta' : 'Abrir puerta', () => hacer(moverPuerta), 'e', g(control.puerta ? 'Cerrar puerta' : 'Abrir puerta'));
-    if (control.puerta) { P('Ver panel', () => ver('panel'), '1', J.vista !== 'panel' && !!(p?.luz || p?.usb)); P('Ver llaves TM', () => ver('tm'), '2', p?.tm && J.vista !== 'tm'); if (control.usb) P('Ver computadora', verNotebook, '3', g('Ver computadora')); }
+    if (control.puerta) { P('Ver panel', () => ver('panel'), '1', J.vista !== 'panel' && !!(p?.luz || p?.usb) && !g('Ver llaves TM')); P('Ver llaves TM', () => ver('tm'), '2', (p?.tm || g('Ver llaves TM')) && J.vista !== 'tm'); if (control.usb) P('Ver computadora', verNotebook, '3', g('Ver computadora')); }
     if (['apagando', 'arrancando'].includes(control.energia)) P('Adelantar la espera', () => control.adelantar(), 'f'); P('Bajar', () => hacer(async () => { if (control.puerta) { await moverPuerta(); if (control.puerta) return; } await bajar(); }), 'q', g('“Bajar”'));
   }
   if (['suelo', 'arriba'].includes(L)) P('Hablar', fraseAzar, 'h'); if (L === 'arriba' && tactil) P('Frases', () => $('frases').classList.toggle('abierta'));
@@ -242,7 +245,7 @@ function reiniciarEscena() {
   eq.nb.visible = false; op.equipar({ casco: false, lentes: false, guantes: false, zapaton: false, cinturon: false, radio: false }); eq.anim.escalera = 0; eq.ponerEscalera(0); verCompanero(false); J.hablo = false; J.fijo = false; eq.senal.visible = false; eq.per.visible = false; J.escMeta = 0; J.seg = new Set(); mirarCentro();
 }
 function elegir(m) {
-  son.iniciar(); $('menu').hidden = true; J.mision = m; J.libre = !m; J.errores = []; J.paso = 0; J.hechos = []; J.vistas = new Set(); J.enJuego = false; reiniciarEscena(); control.reiniciar(m ? m.ini() : {}); eq.refrescar(); C.corte = true; J.foco = 'seg:cuerpo';
+  son.iniciar(); $('menu').hidden = true; J.mision = m; J.libre = !m; J.errores = []; J.paso = 0; J.hechos = []; J.vistas = new Set(); J.enJuego = false; J.desvio = null; reiniciarEscena(); control.reiniciar(m ? m.ini() : {}); eq.refrescar(); C.corte = true; J.foco = 'seg:cuerpo';
   if (!m) return seguridad();
   ordenar(m, seguridad);
 }
@@ -273,11 +276,12 @@ function listaTeclas() { // lista semitransparente en la vista de afuera; las ac
 }
 function mostrarPaso() {
   const p = pasoActual(), o = $('objetivo'); if (J.libre) { o.hidden = false; $('objN').textContent = 'Práctica libre'; $('objT').textContent = `ETC N° ${NUMERO}`; $('objA').textContent = 'Subí, abrí la puerta y tocá los botones. “Simular” provoca fallas y congelamientos.'; return; }
-  o.hidden = !p; if (!p) return; $('objN').textContent = `${J.mision.titulo}, paso ${J.paso + 1} de ${J.mision.pasos.length}`; $('objT').textContent = p.t; $('objA').textContent = prefs.ayudas ? p.a : '';
+  o.hidden = !p; if (!p) return; $('objN').textContent = `${J.mision.titulo}, paso ${J.paso + 1} de ${J.mision.pasos.length}`; $('objT').textContent = p.t; $('objA').textContent = J.desvio || (prefs.ayudas ? p.a : '');
 }
 function revisar(dt) {
   if (!J.enJuego || J.libre || J.foco) return; J.tPaso += dt; const p = pasoActual(); if (!p || J.ocupado && p.radio) return;
-  if (p.ok(J)) { son.tilde(); if (p.orden) ordenar(p.orden); J.paso++; J.tPaso = 0; J.vistas.clear(); J.hechos = []; if (J.paso >= J.mision.pasos.length) { J.enJuego = false; esperar(3.2).then(terminar); $('objetivo').hidden = true; acciones(); } else { mostrarPaso(); acciones(); } }
+  if (!J.ocupado) { const d = comoSeguir(J, p); if (d !== J.desvio) { J.desvio = d; mostrarPaso(); acciones(); } }
+  if (p.ok(J)) { son.tilde(); if (p.orden) ordenar(p.orden); J.paso++; J.desvio = null; J.tPaso = 0; J.vistas.clear(); J.hechos = []; if (J.paso >= J.mision.pasos.length) { J.enJuego = false; esperar(3.2).then(terminar); $('objetivo').hidden = true; acciones(); } else { mostrarPaso(); acciones(); } }
 }
 function terminar() {
   if (demo.activo) return;

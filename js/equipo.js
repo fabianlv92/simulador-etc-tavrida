@@ -390,7 +390,7 @@ export class Equipo {
     this.malla(new THREE.PlaneGeometry(0.34, 0.235).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tec, roughness: 0.6 }), V(0, 0.0135, 0), G, false);
     const tapa = new THREE.Group(); tapa.position.set(0, 0.012, -0.118); tapa.rotation.x = -0.32; G.add(tapa); this.caja(0.345, 0.225, 0.008, M.epoxi, V(0, 0.113, 0), tapa, 0.004);
     const c = this.nbC = document.createElement('canvas'); c.width = 960; c.height = 600; this.nbT = new THREE.CanvasTexture(c); this.nbT.colorSpace = THREE.SRGBColorSpace; this.nbT.anisotropy = 8;
-    const pan = this.malla(new THREE.PlaneGeometry(0.325, 0.203), new THREE.MeshBasicMaterial({ map: this.nbT, toneMapped: false }), V(0, 0.115, 0.0045), tapa, false); pan.userData.accion = 'notebook'; this.tocables.push(pan);
+    const pan = this.malla(new THREE.PlaneGeometry(0.325, 0.203), new THREE.MeshBasicMaterial({ map: this.nbT, toneMapped: false }), V(0, 0.115, 0.0045), tapa, false); pan.userData.accion = 'notebook'; this.nbP = pan; this.tocables.push(pan);
     // cable USB
     const u = V(CPM.x + this.usbPos[0], CPM.y + this.usbPos[1] + 0.004, FRENTE + 0.047);
     this.cableUsb = this.tubo([u, u.clone().add(V(0.002, -0.004, 0.03)), u.clone().add(V(0.03, -0.12, 0.09)), V(0.05, GAB.y + 0.04, FRENTE + 0.20), V(0.17, GAB.y - 0.13, FRENTE + 0.24), V(0.27, GAB.y - 0.135, FRENTE + 0.17), V(0.31, GAB.y - 0.108, FRENTE + 0.09)], 0.0026, M.cable, this.s, 70); this.cableUsb.visible = false;

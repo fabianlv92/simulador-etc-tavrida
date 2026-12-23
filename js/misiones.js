@@ -17,14 +17,14 @@ export const SEGURIDAD = [
 
 const NUM = '41576';
 const S = {
-  numero: { t: `Verificá el número del ETC en el poste`, a: 'Tocá “Ver número”. Tiene que coincidir con el de la orden.', ok: (s) => s.visto('numero') },
+  numero: { t: `Verificá el número del ETC en el poste`, a: 'Tocá “Ver número”. Tiene que coincidir con el de la orden.', ok: (s) => s.visto('numero'), suelo: true },
   subir: { t: 'Subí la escalera hasta el gabinete', a: 'Tocá “Subir”. El panel se mira de frente: desde abajo las luces parecen apagadas.', ok: (s) => s.lugar === 'arriba' },
-  puerta: { t: 'Abrí la puerta del gabinete', a: 'Tocá la puerta o el botón “Abrir puerta”.', ok: (s) => s.c.puerta },
+  puerta: { t: 'Abrí la puerta del gabinete', a: 'Tocá la puerta o el botón “Abrir puerta”.', ok: (s) => s.c.puerta, arriba: true },
   local: { t: 'Pasá el control a modo Local', a: 'Mirá con tus ojos (tecla V) y apretá MODO hasta que prenda la luz Local.', ok: (s) => s.c.activo && s.c.modo === 'L' && !s.c.congelado, luz: 'modo' },
   remoto: { t: 'Dejá el control en modo Remoto', a: 'Apretá MODO. Así el Centro de Operación vuelve a tener telemando.', ok: (s) => s.c.activo && s.c.modo === 'R', luz: 'modo' },
   cerrarp: { t: 'Cerrá la puerta del gabinete', a: 'Tocá “Cerrar puerta”.', ok: (s) => !s.c.puerta },
   bajar: { t: 'Bajá de la escalera', a: 'Tocá “Bajar”.', ok: (s) => ['suelo', 'indicador', 'numero', 'gancho'].includes(s.lugar) },
-  indicador: (p) => ({ t: 'Mirá el indicador de posición mecánica', a: `Está debajo del reconectador: rojo es CERRADO, verde es ABIERTO.${p ? ` Tiene que verse ${p}.` : ''}`, ok: (s) => s.visto('indicador') }),
+  indicador: (p) => ({ t: 'Mirá el indicador de posición mecánica', a: `Está debajo del reconectador: rojo es CERRADO, verde es ABIERTO.${p ? ` Tiene que verse ${p}.` : ''}`, ok: (s) => s.visto('indicador'), suelo: true }),
   informar: (msg) => ({ t: 'Informá al Centro de Operación', a: 'Tocá “Radio”.', radio: true, dice: msg, ok: (s) => s.visto('radio') }),
 };
 const fin = [S.remoto, S.cerrarp, S.bajar];
@@ -61,8 +61,8 @@ export const MISIONES = [
   {
     id: 'bloqueo', titulo: 'Bloquear con pértiga', tema: 'Apertura y bloqueo de forma local', ini: () => ({}),
     orden: `Trabajo programado aguas abajo. Abrir y bloquear con pértiga el ETC N° ${NUM}.`, repite: ['Abrir y bloquear con pértiga el ETC N° 41576.', 'Abrir desde el controlador el ETC N° 41576.', 'Abrir y bloquear con pértiga el ETC N° 41756.'],
-    pasos: [S.numero, { t: 'Bajá el gancho amarillo con la pértiga', a: 'Tocá “Usar pértiga” y después “Bajar gancho”.', ok: (s) => s.c.gancho }, S.indicador('ABIERTO'), S.subir, S.puerta, S.local,
-      { t: 'Comprobá que no se puede cerrar', a: 'Apretá el botón rojo I. Con el gancho abajo el equipo tiene que quedar abierto.', ok: (s) => s.hubo('rechazo', 'gancho'), luz: 'cerrar' },
+    pasos: [S.numero, { t: 'Bajá el gancho amarillo con la pértiga', a: 'Tocá “Usar pértiga” y después “Bajar gancho”.', ok: (s) => s.c.gancho, suelo: true }, S.indicador('ABIERTO'), S.subir, S.puerta, S.local,
+      { t: 'Comprobá que no se puede cerrar', a: 'Apretá el botón rojo I. Con el gancho abajo el equipo tiene que quedar abierto.', ok: (s) => s.hubo('rechazo', 'gancho'), luz: 'cerrar', conGancho: true },
       ...fin, { ...S.informar('Comprobar ausencia de tensión, cortocircuitar y aterrar la línea, y luego autorizar los trabajos.'), pregunta: { t: 'ETC abierto y bloqueado. ¿Qué falta antes de autorizar los trabajos sin tensión?', op: ['Nada, alcanza con el ETC bloqueado', 'Comprobar ausencia de tensión, cortocircuitar y aterrar la línea', 'Avisar a la cuadrilla que ya puede empezar'], ok: () => 1, mal: 'Quisiste autorizar trabajos sin comprobar ausencia de tensión ni aterrar la línea.' } }],
     reglas: [{ ev: 'gancho', si: (s, d) => d === false, msg: 'Sacaste el bloqueo con el trabajo en curso.' }],
     cierre: 'Con el gancho abajo no cierra ni el telemando ni el controlador. El bloqueo no reemplaza la prueba de ausencia de tensión ni la puesta a tierra temporaria, y todo se anota en la planilla “Control de Puesta sin Tensión”.',
@@ -70,7 +70,7 @@ export const MISIONES = [
   {
     id: 'desbloqueo', titulo: 'Sacar el bloqueo y cerrar', tema: 'Apertura y bloqueo de forma local', ini: () => ({ cerrado: false, gancho: true, alarma: true }),
     orden: `Trabajo terminado y personal retirado. Retirar el bloqueo y cerrar en forma local el ETC N° ${NUM}.`, repite: ['Retirar el bloqueo del ETC N° 41576 y dejarlo abierto.', 'Mantener bloqueado el ETC N° 41576.', 'Retirar el bloqueo y cerrar en forma local el ETC N° 41576.'], bien: 2,
-    pasos: [S.numero, { ...S.informar('Línea liberada y en condiciones de recibir tensión. Proceda.'), t: 'Confirmá por radio que la línea está liberada', pregunta: { t: '¿Qué tiene que estar confirmado antes de dar tensión?', op: ['Personal, herramientas y puesta a tierra temporaria retirados', 'Que haya pasado el horario del corte', 'Que el controlador esté en Remoto'], ok: () => 0, mal: 'Antes de dar tensión hay que confirmar el retiro del personal, las herramientas y la puesta a tierra.' } }, { t: 'Subí el gancho amarillo con la pértiga', a: 'Tocá “Usar pértiga” y después “Subir gancho”.', ok: (s) => !s.c.gancho }, S.subir, S.puerta, S.local, { t: 'Cerrá el reconectador', a: 'Apretá el botón rojo I.', ok: (s) => s.c.cerrado, luz: 'cerrar' }, ...fin, S.indicador('CERRADO'), S.informar('Bloqueo retirado. ETC cerrado y en Remoto.')],
+    pasos: [S.numero, { ...S.informar('Línea liberada y en condiciones de recibir tensión. Proceda.'), t: 'Confirmá por radio que la línea está liberada', pregunta: { t: '¿Qué tiene que estar confirmado antes de dar tensión?', op: ['Personal, herramientas y puesta a tierra temporaria retirados', 'Que haya pasado el horario del corte', 'Que el controlador esté en Remoto'], ok: () => 0, mal: 'Antes de dar tensión hay que confirmar el retiro del personal, las herramientas y la puesta a tierra.' } }, { t: 'Subí el gancho amarillo con la pértiga', a: 'Tocá “Usar pértiga” y después “Subir gancho”.', ok: (s) => !s.c.gancho, suelo: true }, S.subir, S.puerta, S.local, { t: 'Cerrá el reconectador', a: 'Apretá el botón rojo I.', ok: (s) => s.c.cerrado, luz: 'cerrar' }, ...fin, S.indicador('CERRADO'), S.informar('Bloqueo retirado. ETC cerrado y en Remoto.')],
     reglas: [{ ev: 'rechazo', si: (s, d) => d === 'gancho', msg: 'Intentaste cerrar con el gancho todavía abajo.' }],
     cierre: 'Subir el gancho no cierra el equipo: solo lo habilita. El cierre se da desde el panel o por telemando.',
   },
@@ -83,34 +83,34 @@ export const MISIONES = [
   {
     id: 'encendido', titulo: 'Encender el controlador', tema: 'Controlador apagado', ini: () => ({ energia: 'off' }),
     orden: `Sin comunicación con el ETC N° ${NUM}. Verificar y encender el controlador.`, repite: ['Apagar el controlador del ETC N° 41576.', 'Abrir en forma local el ETC N° 41576.', 'Verificar y encender el controlador del ETC N° 41576.'], bien: 2,
-    pasos: [S.numero, S.subir, S.puerta, { t: 'Apretá el botón ON/OFF', a: 'Está a la izquierda, debajo de la pantalla.', ok: (s) => s.c.energia !== 'off', luz: 'onoff' }, { t: 'Esperá a que encienda', a: 'Tarda unos 30 segundos.', ok: (s) => s.c.activo }, ...fin, S.indicador('CERRADO'), S.informar('Controlador encendido, en Remoto. ETC cerrado.')],
+    pasos: [S.numero, S.subir, S.puerta, { t: 'Apretá el botón ON/OFF', a: 'Está a la izquierda, debajo de la pantalla.', ok: (s) => s.c.energia !== 'off', luz: 'onoff' }, { t: 'Esperá a que encienda', a: 'Tarda unos 30 segundos.', ok: (s) => s.c.activo, espera: true }, ...fin, S.indicador('CERRADO'), S.informar('Controlador encendido, en Remoto. ETC cerrado.')],
     reglas: [noAbrir], cierre: 'Luces normales: Protección ON, Falla a tierra ON, Falla sensitiva OFF, Religamento ON, Línea viva OFF y el grupo activo.',
   },
   {
     id: 'recierre', titulo: 'Probar el cierre tras una actuación', tema: 'Exclusión de recierre', ini: () => ({ cerrado: false, bloqueo: true, protActiva: true }),
     orden: `El ETC N° ${NUM} actuó y quedó abierto. Línea recorrida sin novedad. Probar el cierre por única vez, con el recierre excluido.`, repite: ['Cerrar el ETC N° 41576 con el recierre incluido.', 'Probar el cierre del ETC N° 41576 con el recierre excluido.', 'Pasar al grupo 4 el ETC N° 41576.'], bien: 1,
-    pasos: [S.numero, S.subir, S.puerta, S.local, { t: 'Excluí el recierre', a: 'Apretá AR hasta que prenda Off en Religamento.', ok: (s) => !s.c.ar, luz: 'ar' }, { t: 'Cerrá el reconectador', a: 'Apretá el botón rojo I.', ok: (s) => s.c.cerrado, luz: 'cerrar' }, { t: 'Esperá y confirmá que queda cerrado', a: 'Mirá la luz Cerrado unos segundos.', ok: (s) => s.c.cerrado && s.tPaso > 4 }, { t: 'Volvé a incluir el recierre', a: 'Apretá AR hasta que prenda On.', ok: (s) => s.c.ar, luz: 'ar' }, ...fin, S.indicador('CERRADO'), S.informar('Cierre satisfactorio. Recierre incluido y ETC en Remoto.')],
+    pasos: [S.numero, S.subir, S.puerta, S.local, { t: 'Excluí el recierre', a: 'Apretá AR hasta que prenda Off en Religamento.', ok: (s) => !s.c.ar, luz: 'ar' }, { t: 'Cerrá el reconectador', a: 'Apretá el botón rojo I.', ok: (s) => s.c.cerrado, luz: 'cerrar' }, { t: 'Esperá y confirmá que queda cerrado', a: 'Mirá la luz Cerrado unos segundos.', ok: (s) => s.c.cerrado && s.tPaso > 4, quedaCerrado: true }, { t: 'Volvé a incluir el recierre', a: 'Apretá AR hasta que prenda On.', ok: (s) => s.c.ar, luz: 'ar' }, ...fin, S.indicador('CERRADO'), S.informar('Cierre satisfactorio. Recierre incluido y ETC en Remoto.')],
     reglas: [{ ev: 'cerro', si: (s) => s.c.ar, msg: 'Cerraste con el recierre incluido. Si la falla sigue, el equipo recierra sobre ella varias veces.' }],
     cierre: 'El cierre de prueba se hace una sola vez y con el recierre excluido. Si vuelve a abrir, no se insiste: se recorre la línea hasta ubicar la avería.',
   },
   {
     id: 'metodo1', titulo: 'Control congelado, método 1', tema: 'Reinicio con el botón ON/OFF', ini: () => ({ congelado: 1 }),
     orden: `El ETC N° ${NUM} no responde al telemando. Verificar y reiniciar el controlador.`, repite: ['Verificar y reiniciar el controlador del ETC N° 41576.', 'Abrir con pértiga el ETC N° 41576.', 'Reiniciar el controlador del ETC N° 41567.'],
-    pasos: [S.numero, S.subir, S.puerta, { t: 'Comprobá si responde', a: 'Apretá MODO y mirá si cambia la luz.', ok: (s) => s.hubo('sinrespuesta'), luz: 'modo' }, { t: 'Apagá con ON/OFF', a: 'Apretá ON/OFF y esperá a que se apague.', ok: (s) => s.c.energia === 'off', luz: 'onoff' }, { t: 'Aguardá unos segundos', a: 'No vuelvas a apretar todavía.', ok: (s) => s.tPaso > 4 }, { t: 'Encendé con ON/OFF', a: 'Apretá ON/OFF y esperá unos 30 segundos.', ok: (s) => s.c.activo, luz: 'onoff' }, S.local, ...fin, S.indicador('CERRADO'), S.informar('Controlador reiniciado y operativo. ETC cerrado y en Remoto.')],
+    pasos: [S.numero, S.subir, S.puerta, { t: 'Comprobá si responde', a: 'Apretá MODO y mirá si cambia la luz.', ok: (s) => s.hubo('sinrespuesta') || !s.c.congelado, luz: 'modo' }, { t: 'Apagá con ON/OFF', a: 'Apretá ON/OFF y esperá a que se apague.', ok: (s) => s.c.energia === 'off', luz: 'onoff' }, { t: 'Aguardá unos segundos', a: 'No vuelvas a apretar todavía.', ok: (s) => s.tPaso > 4 }, { t: 'Encendé con ON/OFF', a: 'Apretá ON/OFF y esperá unos 30 segundos.', ok: (s) => s.c.activo, luz: 'onoff' }, S.local, ...fin, S.indicador('CERRADO'), S.informar('Controlador reiniciado y operativo. ETC cerrado y en Remoto.')],
     reglas: [noAbrir], cierre: 'Después de un congelamiento la posición se confirma siempre con el indicador mecánico.',
   },
   {
     id: 'metodo2', titulo: 'Control congelado, método 2', tema: 'Reinicio con las llaves TM', ini: () => ({ congelado: 2 }),
     orden: `El ETC N° ${NUM} no responde al telemando. Verificar y reiniciar el controlador.`, repite: ['Pasar al grupo 4 el ETC N° 41576.', 'Verificar y reiniciar el controlador del ETC N° 41576.', 'Cerrar en forma local el ETC N° 41576.'], bien: 1,
-    pasos: [S.numero, S.subir, S.puerta, { t: 'Probá apagar con ON/OFF', a: 'Es el método 1. Mirá si reacciona.', ok: (s) => s.hubo('sinrespuesta', 'onoff'), luz: 'onoff' }, { t: 'Bajá todas las llaves TM', a: 'Están abajo a la izquierda: CA1, CA2 y Batería.', ok: (s) => !s.c.alimentado, tm: true }, { t: 'Subí todas las llaves TM', a: 'Las tres tienen que quedar arriba.', ok: (s) => s.c.tm.ca1 && s.c.tm.ca2 && s.c.tm.bat, tm: true }, { t: 'Encendé con ON/OFF', a: 'Apretá ON/OFF y esperá unos 30 segundos.', ok: (s) => s.c.activo, luz: 'onoff' }, S.local, ...fin, S.indicador('CERRADO'), S.informar('Controlador reiniciado con las llaves TM. ETC cerrado y en Remoto.')],
+    pasos: [S.numero, S.subir, S.puerta, { t: 'Probá apagar con ON/OFF', a: 'Es el método 1. Mirá si reacciona.', ok: (s) => s.hubo('sinrespuesta', 'onoff') || !s.c.congelado, luz: 'onoff' }, { t: 'Bajá todas las llaves TM', a: 'Están abajo a la izquierda: CA1, CA2 y Batería.', ok: (s) => !s.c.alimentado, tm: true }, { t: 'Subí todas las llaves TM', a: 'Las tres tienen que quedar arriba.', ok: (s) => s.c.tm.ca1 && s.c.tm.ca2 && s.c.tm.bat, tm: true }, { t: 'Encendé con ON/OFF', a: 'Apretá ON/OFF y esperá unos 30 segundos.', ok: (s) => s.c.activo, luz: 'onoff' }, S.local, ...fin, S.indicador('CERRADO'), S.informar('Controlador reiniciado con las llaves TM. ETC cerrado y en Remoto.')],
     reglas: [noAbrir], cierre: 'Si queda una sola fuente arriba, el control sigue alimentado y no se reinicia. Hay que bajar las tres.',
   },
   {
     id: 'pertiga', titulo: 'Abrir con pértiga', tema: 'El mando local no responde', ini: () => ({ congelado: 3 }),
     orden: `No se pudo operar por telemando y el controlador ya fue reiniciado. Abrir en forma local el ETC N° ${NUM}.`, repite: ['Abrir en forma local el ETC N° 41576.', 'Abrir con pértiga el ETC N° 41576.', 'Cerrar en forma local el ETC N° 41576.'],
-    pasos: [S.numero, S.subir, S.puerta, { t: 'Comprobá si responde el panel', a: 'Apretá MODO y mirá si cambia la luz.', ok: (s) => s.hubo('sinrespuesta'), luz: 'modo' }, S.cerrarp, S.bajar,
+    pasos: [S.numero, S.subir, S.puerta, { t: 'Comprobá si responde el panel', a: 'Apretá MODO y mirá si cambia la luz.', ok: (s) => s.hubo('sinrespuesta') || !s.c.congelado, luz: 'modo' }, S.cerrarp, S.bajar,
       { ...S.informar('Se pasa a operación manual.'), pregunta: { t: '¿Qué informás?', op: ['El ETC quedó abierto', 'La maniobra local eléctrica no fue satisfactoria', 'Procedo a abrir con pértiga por mi cuenta'], ok: () => 1, mal: 'Se informa el resultado y se espera la orden. La pértiga la ordena el despachante.' }, orden: { orden: `Abrir con pértiga el ETC N° ${NUM}.`, repite: ['Abrir en forma local el ETC N° 41576.', 'Bypassear el ETC N° 41576.', 'Abrir con pértiga el ETC N° 41576.'], bien: 2 } },
-      { t: 'Bajá el gancho amarillo con la pértiga', a: 'Tocá “Usar pértiga” y después “Bajar gancho”.', ok: (s) => s.c.gancho }, S.indicador('ABIERTO'), S.informar('ETC abierto con pértiga. Queda indisponible y señalizado en el SCADA.')],
+      { t: 'Bajá el gancho amarillo con la pértiga', a: 'Tocá “Usar pértiga” y después “Bajar gancho”.', ok: (s) => s.c.gancho, suelo: true }, S.indicador('ABIERTO'), S.informar('ETC abierto con pértiga. Queda indisponible y señalizado en el SCADA.')],
     reglas: [{ ev: 'gancho', si: (s, d) => d && s.paso < 7, msg: 'Usaste la pértiga antes de recibir la orden.' }],
     cierre: 'El orden es telemando, después local eléctrica y por último pértiga. Abierto con pértiga, el equipo queda indisponible hasta que lo revisen. Si hubiera que cerrar en ese estado, se cierra el bypass y se bloquea el equipo.',
   },
@@ -133,13 +133,44 @@ export const MISIONES = [
     cierre: 'El operador detecta y avisa. Panel, batería y módulo de potencia van a Mantenimiento de Equipos; poste, herrajes y descargadores de línea, a Mantenimiento de Líneas; la comunicación, al centro que controla la red (NOC).',
   },
   {
-    id: 'usb', titulo: 'Conectar la computadora', tema: 'Puerto USB del panel', ini: () => ({}),
+    id: 'usb', titulo: 'Conectar la computadora', tema: 'Puerto USB del panel', // eventos de ejemplo, con los nombres que usa el registro simulado; el más nuevo va primero
+    ini: () => ({ eventos: [[42, 'Modo Remoto por MMI'], [44, 'Cerrado por MMI'], [44, 'Orden de cierre por MMI'], [47, 'Abierto por MMI'], [47, 'Orden de apertura por MMI'], [49, 'Modo Local por MMI']].map(([min, texto]) => ({ h: new Date(Date.now() - min * 60000), texto })) }),
     orden: `Conectar la computadora al ETC N° ${NUM} y verificar el registro de eventos.`, repite: ['Conectar la computadora y cambiar el ajuste del ETC N° 41576.', 'Abrir en forma local el ETC N° 41576.', 'Conectar la computadora al ETC N° 41576 y verificar los eventos.'], bien: 2,
-    pasos: [S.numero, S.subir, S.puerta, { t: 'Abrí la tapa del puerto USB', a: 'Está abajo a la izquierda del panel. Tocala.', ok: (s) => s.c.usbTapa || s.c.usb, usb: true }, { t: 'Conectá el cable USB', a: 'Tocá otra vez el puerto.', ok: (s) => s.c.usb, usb: true }, { t: 'Mirá los eventos en la computadora', a: 'Tocá “Ver computadora”.', ok: (s) => s.visto('notebook') }, { t: 'Desconectá el cable y cerrá la tapa', a: 'Tocá el puerto USB dos veces.', ok: (s) => !s.c.usb && !s.c.usbTapa, usb: true }, S.cerrarp, S.bajar, S.informar('Registro de eventos verificado. Cable retirado y gabinete cerrado.')],
+    pasos: [S.numero, S.subir, S.puerta, { t: 'Abrí la tapa del puerto USB', a: 'Está abajo a la izquierda del panel. Tocala.', ok: (s) => s.c.usbTapa || s.c.usb, usb: true }, { t: 'Conectá el cable USB', a: 'Tocá otra vez el puerto.', ok: (s) => s.c.usb, usb: true, conectar: true }, { t: 'Mirá los eventos en la computadora', a: 'Tocá “Ver computadora”.', ok: (s) => s.visto('notebook'), pc: true }, { t: 'Desconectá el cable y cerrá la tapa', a: 'Tocá “Ver panel” y después el puerto USB dos veces.', ok: (s) => !s.c.usb && !s.c.usbTapa, usb: true }, S.cerrarp, S.bajar, S.informar('Registro de eventos verificado. Cable retirado y gabinete cerrado.')],
     reglas: [noAbrir], cierre: 'La computadora lee mediciones y eventos sin cambiar la posición del equipo.',
   },
 ];
 MISIONES.forEach((m) => { m.bien ??= 0; });
+
+// Si el operador se salió del camino (cerró la puerta, sacó el cable, apagó el control), devuelve
+// la indicación para volver al paso actual. Devuelve null cuando el paso se puede hacer tal como está escrito.
+export function comoSeguir(s, p) {
+  const c = s.c, arriba = s.lugar === 'arriba';
+  const gancho = (abajo) => (arriba ? `Hay que ${abajo ? 'bajar' : 'subir'} el gancho amarillo. Tocá “Bajar” para ir al suelo.` : s.lugar === 'gancho' ? `Tocá “${abajo ? 'Bajar' : 'Subir'} gancho”.` : `Tocá “Usar pértiga” y después “${abajo ? 'Bajar' : 'Subir'} gancho”.`);
+  if (p.suelo || p.radio) {
+    if (arriba) return 'Este paso se hace desde el suelo. Tocá “Bajar”.';
+    return p.radio && s.lugar === 'gancho' ? 'Tocá “Guardar pértiga” y después “Radio”.' : null;
+  }
+  const reabierto = p.quedaCerrado && !c.cerrado, cerrar = p.luz === 'cerrar' || reabierto;
+  if (p.conGancho && !c.gancho) return gancho(true);
+  if (cerrar && !p.conGancho && c.gancho) return gancho(false);
+  const panel = p.luz || p.tm || p.usb || p.pc || reabierto || (p.espera && c.energia !== 'arrancando');
+  if (!panel && !p.arriba) return null;
+  if (!arriba) return 'Este paso se hace en el gabinete. Tocá “Subir”.';
+  if (!panel) return null;
+  if (!c.puerta) return 'La puerta está cerrada. Tocá “Abrir puerta” para seguir.';
+  if (p.tm || p.usb && !p.conectar) return null;
+  if (p.conectar || p.pc) {
+    if (!c.usb) { if (!c.usbTapa) return 'La tapa del puerto USB está cerrada. Tocá el puerto para abrirla y otra vez para conectar el cable.'; if (p.pc) return 'El cable está desconectado. Tocá el puerto USB para conectarlo.'; }
+    if (p.conectar) return null;
+  }
+  if (p.luz === 'onoff' ? c.energia === 'off' && !c.alimentado : !c.activo) {
+    if (!c.alimentado) return 'El control quedó sin alimentación. Tocá “Ver llaves TM” y subí las llaves.';
+    return c.energia === 'off' ? 'El control está apagado. Apretá ON/OFF para encenderlo.' : 'Esperá a que el control termine de apagar o encender.';
+  }
+  if (c.modo !== 'L' && !c.congelado && (['ar', 'grp'].includes(p.luz) || cerrar)) return 'El control está en Remoto. Apretá MODO para pasar a Local.';
+  return reabierto ? 'El equipo está abierto. Apretá el botón rojo I para cerrarlo.' : null;
+}
 
 export const AYUDA_BOTON = {
   malf: ['MALF', 'Abre el registro de fallas del equipo.'], event: ['EVENT', 'Abre el registro de eventos.'], modo: ['MODO', 'Local: operación en terreno. Remoto: operación por telemando.'],
