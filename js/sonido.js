@@ -2,19 +2,26 @@
 import { VOZ_GRABADA, archivo, leible } from './frases.js';
 
 export class Sonido {
-  constructor() { this.on = true; this.voz = true; this.turno = 0; this.cola = Promise.resolve(); this.clips = {}; this.pan = 0; }
+  constructor() { this.turno = 0; this.cola = Promise.resolve(); this.clips = {}; this.pan = 0; }
+  // El iPhone en modo silencio calla el audio de las páginas, salvo que se declare como reproducción.
+  sinSilencio() {
+    try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch { /* navegador sin esta función */ }
+    if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) return; const n = 8000, v = new DataView(new ArrayBuffer(44 + n)), w = (p, t) => { for (let i = 0; i < t.length; i++) v.setUint8(p + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    const a = this.mudo = document.createElement('audio'); a.loop = true; a.setAttribute('playsinline', ''); a.src = URL.createObjectURL(new Blob([v], { type: 'audio/wav' })); a.play().catch(() => {});
+  }
+  seguir() { if (!this.x || this.pausado || document.hidden) return; if (this.x.state !== 'running') this.x.resume?.().catch(() => {}); if (this.mudo?.paused) this.mudo.play().catch(() => {}); }
   iniciar() {
-    if (this.x) { this.x.resume?.(); return; }
+    if (this.x) { this.seguir(); return; } this.sinSilencio();
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     try {
-      const x = this.x = new A(), g = this.g = x.createGain(); g.gain.value = this.on ? 0.8 : 0; g.connect(x.destination);
+      const x = this.x = new A(), g = this.g = x.createGain(); g.gain.value = 0.8; g.connect(x.destination);
       const n = x.sampleRate * 3, b = this.ruido = x.createBuffer(1, n, x.sampleRate), d = b.getChannelData(0); let l = 0;
       for (let i = 0; i < n; i++) { l = l * 0.98 + (Math.random() * 2 - 1) * 0.02; d[i] = l * 9 * 0.35 + (Math.random() * 2 - 1) * 0.12; }
       this.viento = this.bucle(420, 0.05); this.armarRuta(); this.pajaros();
     } catch { this.x = null; }
   }
   bucle(f, v) { const x = this.x, s = x.createBufferSource(), q = x.createBiquadFilter(), g = x.createGain(); s.buffer = this.ruido; s.loop = true; q.type = 'lowpass'; q.frequency.value = f; g.gain.value = v; s.connect(q).connect(g).connect(this.g); s.start(); return { g, q }; }
-  silenciar(on) { this.on = on; if (this.g) this.g.gain.value = on ? 0.8 : 0; if (!on) window.speechSynthesis?.cancel(); }
   tono(f, t, v = 0.1, tipo = 'sine', f2 = f, cu = 0) { const x = this.x; if (!x) return; const o = x.createOscillator(), g = x.createGain(), T = x.currentTime + cu; o.type = tipo; o.frequency.setValueAtTime(f, T); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), T + t); g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(v, T + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, T + t); o.connect(g).connect(this.g); o.start(T); o.stop(T + t + 0.02); }
   golpe(t, v, f, tipo = 'lowpass', cu = 0) { const x = this.x; if (!x) return; const s = x.createBufferSource(), q = x.createBiquadFilter(), g = x.createGain(), T = x.currentTime + cu; s.buffer = this.ruido; q.type = tipo; q.frequency.value = f; g.gain.setValueAtTime(v, T); g.gain.exponentialRampToValueAtTime(0.0001, T + t); s.connect(q).connect(g).connect(this.g); s.start(T, Math.random() * 2); s.stop(T + t + 0.02); }
   // canto: notas de [frecuencia inicial, final, duración, pausa]
@@ -29,7 +36,7 @@ export class Sonido {
   pajaros() { // un canto cada uno a dos minutos y medio: pitogüé, hornero, tortolita o un gorjeo suelto
     const az = (a, b) => a + Math.random() * (b - a);
     const f = () => {
-      if (this.x && this.on && !document.hidden) {
+      if (this.x && !document.hidden) {
         const v = az(0.045, 0.10), pan = az(-0.9, 0.9), k = az(0.94, 1.06), c = Math.random();
         if (c < 0.35) this.canto([[2700 * k, 3100 * k, 0.11, 0.07], [2500 * k, 2700 * k, 0.10, 0.06], [3300 * k, 2200 * k, 0.34, 0]], v, pan);
         else if (c < 0.6) this.canto(Array.from({ length: 16 }, (_, i) => [(3300 - i * 45) * k, (2900 - i * 45) * k, 0.055, 0.02 + i * 0.004]), v * 0.7, pan);
@@ -75,7 +82,7 @@ export class Sonido {
   }
   async hablar(quien, t, empieza) {
     const est = 1.0 + t.length * 0.062, fin = (s) => new Promise((r) => { this.fin = r; setTimeout(r, s * 1000); });
-    if (!this.on || !this.voz || !this.x) { empieza?.(est); return fin(est); }
+    if (!this.x) { empieza?.(est); return fin(est); }
     const py = quien === 'operador' && !VOZ_GRABADA && this.vozPy(); if (py) { empieza?.(est); return this.sintetizar(t, py, est, fin); }
     const n = this.turno, b = await this.clip(archivo(quien, t)); if (n !== this.turno) return null;
     if (!b) { empieza?.(est); if (quien === 'centro') this.radio(); const v = window.speechSynthesis?.getVoices().filter((q) => q.lang.startsWith('es')) || []; return v.length ? this.sintetizar(t, v.find((q) => /PY|AR|419|MX|US/.test(q.lang)) || v[0], est, fin) : fin(est); }

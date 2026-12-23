@@ -71,7 +71,7 @@ const $ = (i) => document.getElementById(i);
 export class Demo {
   constructor(api) { Object.assign(this, api, { n: 0, activo: false, pausada: false, rapido: false }); $('demoPausa').onclick = () => this.pausar(); $('demoSaltar').onclick = () => this.saltar(); $('demoSalir').onclick = () => this.irMenu(); }
   detener() { if (!this.activo) return; this.n++; this.activo = false; this.pausar(false); this.soltar?.(); document.body.classList.remove('demo'); $('demo').hidden = true; }
-  pausar(p = !this.pausada) { this.pausada = p; $('demoPausa').textContent = p ? 'Seguir' : 'Pausar'; const x = this.son.x; if (p) x?.suspend(); else x?.resume(); }
+  pausar(p = !this.pausada) { this.pausada = p; $('demoPausa').textContent = p ? 'Seguir' : 'Pausar'; const x = this.son.x; this.son.pausado = p; if (p) x?.suspend(); else x?.resume(); }
   saltar() { if (this.pausada) this.pausar(false); this.salto = true; this.son.callar(); this.soltar?.(); }
   vivo(n) { if (n !== this.n) throw new Error('fin de la demostración'); }
   async dormir(s) { const n = this.n; let t = 0; while (t < s || this.pausada) { await new Promise((r) => setTimeout(r, this.rapido ? 0 : 60)); this.vivo(n); if (this.rapido) return; if (!this.pausada) t += 0.06; } }

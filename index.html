@@ -2,8 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icono_180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Simulador ETC"><meta name="theme-color" content="#0d1417">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b5a3c'/%3E%3Cpath d='M18 4 8 18h7l-2 10 11-15h-7z' fill='%23ffd23f'/%3E%3C/svg%3E">
+<meta name="author" content="Ing. Fabián Lovera">
 <title>Simulador ETC Tavrida</title>
 <meta name="claude:search" content="Simulador 3D en español, parecido a un videojuego, para practicar la operación de un reconectador Tavrida con control RC5_4 en un poste de media tensión. El jugador completa una lista de seguridad, sube la escalera, abre el gabinete, aprieta los botones del panel en primera persona, usa la pértiga y resuelve diez misiones con puntaje.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +16,7 @@
 </head>
 <body>
 <canvas id="lienzo" aria-label="Vista 3D del simulador"></canvas>
-<div id="carga"><div><h1>Simulador ETC Tavrida</h1><p id="cargaTxt">Cargando el entorno</p><div class="barra"><i id="cargaBarra"></i></div></div></div>
+<div id="carga"><div><h1>Simulador ETC Tavrida</h1><p id="cargaTxt">Cargando el entorno</p><div class="barra"><i id="cargaBarra"></i></div><p class="autor">Elaborado por <b>Ing. Fabián Lovera</b> para la Dirección Ejecutiva de Proyectos de Redes Inteligentes</p></div></div>
 
 <section id="menu" class="capa" hidden>
   <div class="tablero">
@@ -21,7 +24,9 @@
     <div id="pest" role="tablist"><button role="tab" id="pesPrac" aria-selected="true">Practicar</button><button role="tab" id="pesDemo" aria-selected="false">Ver cómo se hace</button></div>
     <p id="pesTxt"></p>
     <div id="lista"></div>
-    <footer><button id="btnLibre" class="pri">Práctica libre</button><button id="btnOpc">Opciones</button><button id="btnAyuda">Controles</button></footer>
+    <footer><button id="btnLibre" class="pri">Práctica libre</button><button id="btnOpc">Opciones</button><button id="btnAyuda">Controles</button><button id="btnPant" hidden>Pantalla completa</button></footer>
+    <p id="notaIos" hidden>Para usar toda la pantalla del iPhone, tocá Compartir y después “Agregar a inicio”. Abrilo desde el ícono y se ve sin la barra de Safari.</p>
+    <p id="autor" class="autor">Elaborado por <b>Ing. Fabián Lovera</b> para la Dirección Ejecutiva de Proyectos de Redes Inteligentes</p>
   </div>
 </section>
 

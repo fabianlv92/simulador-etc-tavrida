@@ -20,12 +20,12 @@ const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 const esperar = (s) => new Promise((r) => { tareas.push({ t: s, r }); }), tareas = [];
 
 // ---------- preferencias ----------
-const CAL = { alta: { sombra: 4096, matas: 3400, post: true, px: 2 }, media: { sombra: 2048, matas: 1700, post: false, px: 1.5 }, baja: { sombra: 1024, matas: 500, post: false, px: 1 } };
+const CAL = { alta: { sombra: 4096, matas: 3400, post: true, px: 2 }, media: { sombra: 2048, matas: 1700, post: false, px: 1.5 }, movil: { sombra: 1024, matas: 700, post: false, px: 1.7 }, baja: { sombra: 1024, matas: 500, post: false, px: 1.15 } };
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('etc-sim') || '{}'); } catch { return {}; } })();
-const prefs = Object.assign({ calidad: 'auto', sonido: true, voz: true, ayudas: true, teclas: true, puntos: {} }, guardado);
+const prefs = Object.assign({ calidad: 'auto', ayudas: true, teclas: true, puntos: {} }, guardado);
 const guardar = () => { try { localStorage.setItem('etc-sim', JSON.stringify(prefs)); } catch { /* sin almacenamiento */ } };
 const tactil = matchMedia('(pointer:coarse)').matches; if (tactil) document.body.classList.add('tactil');
-let nivel = PRUEBA ? 'media' : prefs.calidad === 'auto' ? (tactil ? 'baja' : 'alta') : prefs.calidad;
+let nivel = PRUEBA ? 'media' : prefs.calidad === 'auto' ? (tactil ? 'movil' : 'alta') : prefs.calidad;
 
 // ---------- escena ----------
 const lienzo = $('lienzo');
@@ -47,7 +47,19 @@ function armarPost() {
 function medir() {
   const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio || 1, CAL[nivel].px); renderer.setPixelRatio(r); renderer.setSize(w, h, false); composer?.setPixelRatio(r); composer?.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
-addEventListener('resize', medir);
+addEventListener('resize', medir); addEventListener('orientationchange', () => { for (const t of [80, 350, 800]) setTimeout(medir, t); }); visualViewport?.addEventListener('resize', medir);
+
+// el sonido queda siempre activado: arranca con el primer toque y se retoma al volver a la página
+for (const e of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(e, () => son.iniciar(), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => son.seguir()); addEventListener('pageshow', () => son.seguir());
+
+// ---------- celular: pantalla completa ----------
+const raizDoc = document.documentElement, pedirPant = raizDoc.requestFullscreen || raizDoc.webkitRequestFullscreen, instalada = matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches || navigator.standalone;
+const puedePant = tactil && !instalada && !!pedirPant && (document.fullscreenEnabled || document.webkitFullscreenEnabled), enPant = () => document.fullscreenElement || document.webkitFullscreenElement;
+async function pantallaCompleta() { try { if (enPant()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; } await pedirPant.call(raizDoc, { navigationUI: 'hide' }); } catch { /* el navegador no lo permite */ } medir(); }
+function prepararCelular() { // sin pantalla completa en el navegador (iPhone), se explica cómo abrirlo desde el ícono
+  if (!tactil) return; $('btnPant').hidden = !puedePant; $('btnPant').onclick = pantallaCompleta; $('notaIos').hidden = puedePant || instalada || !/iPhone/.test(navigator.userAgent);
+}
 
 // ---------- estado del juego ----------
 const J = {
@@ -81,9 +93,9 @@ function camara(dt) {
   else if (J.lugar === 'numero') { des.set(1.75, 1.72, 0.25); mir.set(0.15, 2.0, 0); fov = 46 / C.zoom; }
   else if (J.lugar === 'indicador' || J.lugar === 'gancho') { des.set(op.g.position.x, 1.70, op.g.position.z); mir.copy(J.lugar === 'indicador' ? eq.indPos : eq.ganPos); if (J.lugar === 'gancho') mir.y -= 0.12; fov = (J.lugar === 'indicador' ? 9.5 : 15) / C.zoom * (asp < 1 ? 1.5 : 1); k = 4; }
   else if (op.primera && J.lugar === 'arriba') {
-    let nbX, nbY, nbW; const tm = J.vista === 'tm', nb = J.vista === 'nb'; des.copy(OJO); if (tm) des.set(-0.10, GAB.y + 0.40, FRENTE + 0.44); if (nb) { [nbX, nbY, nbW] = asp < 1 ? telarm.foco(control.telarm) : [560, 420, 1365]; nbX = (nbX / telarm.AN - 0.5) * 0.325; nbY = (0.5 - nbY / telarm.AL) * 0.183; eq.nbP.localToWorld(des.set(nbX, nbY, 0.42)); } // de frente a la pantalla; en el celular se acerca a la parte que se usa
+    let nbX, nbY, nbW; const chico = asp < 1 || innerHeight < 520, tm = J.vista === 'tm', nb = J.vista === 'nb'; des.copy(OJO); if (tm) des.set(-0.10, GAB.y + 0.40, FRENTE + 0.44); if (nb) { [nbX, nbY, nbW] = chico ? telarm.foco(control.telarm) : [560, 420, 1365]; if (chico) { nbW = Math.max(nbW, 330 * asp); if (asp > 1) nbY -= 30; } nbX = (nbX / telarm.AN - 0.5) * 0.325; nbY = (0.5 - nbY / telarm.AL) * 0.183; eq.nbP.localToWorld(des.set(nbX, nbY, 0.42)); } // de frente a la pantalla; en el celular se acerca a la parte que se usa
     if (nb) eq.nbP.localToWorld(mir.set(nbX, nbY, 0)); else if (tm) mir.set(-0.11, GAB.y + 0.215, FRENTE); else mir.set(CPM.x, CPM.y - 0.006, FRENTE); const cand = J.vista === 'candado'; if (cand) mir.copy(eq.posCandado()).y -= 0.02; else if (!control.puerta) mir.set(0, GAB.y + 0.45, FRENTE);
-    const need = tm ? 0.24 : nb ? nbW / telarm.AN * 0.325 * 1.06 / 0.84 : 0.262; fov = control.puerta ? Math.max(tm ? 32 : nb ? (asp < 1 ? 5 : 30) : 37, 2 * Math.atan(need / 2 / 0.5 / asp) * 57.3) : cand ? (asp < 1 ? 26 : 17) : Math.max(62, 40 / asp); fov /= C.zoom; k = 7;
+    const need = tm ? 0.24 : nb ? nbW / telarm.AN * 0.325 * 1.06 / 0.84 : 0.262; fov = control.puerta ? Math.max(tm ? 32 : nb ? (chico ? 5 : 30) : 37, 2 * Math.atan(need / 2 / 0.5 / asp) * 57.3) : cand ? (asp < 1 ? 26 : 17) : Math.max(62, 40 / asp); fov /= C.zoom; k = 7;
   } else if (op.primera && J.lugar === 'suelo') { des.copy(op.ojos()); mir.copy(des).add(V(Math.sin(op.g.rotation.y), 0, Math.cos(op.g.rotation.y))); fov = 62 / C.zoom; k = 18; }
   else {
     const p = op.g.position, sube = J.lugar !== 'suelo'; C.foco.lerp(V(p.x, p.y + (sube ? 1.35 : 1.25) + 0.36 * limitar((2.3 - C.dist) / 1.5, 0, 1), p.z), Math.min(1, dt * 8)); const d = C.dist * (asp < 1 ? 1.25 : 1), cp = Math.cos(C.pit);
@@ -92,7 +104,10 @@ function camara(dt) {
   if (enPrimera() && J.foco === '') { // giro de la mirada con el arrastre
     dir.copy(mir).sub(des); const l = dir.length(), y = Math.atan2(dir.x, dir.z) + C.fpYaw, p = limitar(Math.asin(dir.y / l) + C.fpPit, -1.45, 1.5); mir.set(des.x + Math.sin(y) * Math.cos(p) * l, des.y + Math.sin(p) * l, des.z + Math.cos(y) * Math.cos(p) * l);
   }
-  const f = C.corte ? 1 : 1 - Math.exp(-dt * k); C.corte = false; C.pos.lerp(des, f); C.mira.lerp(mir, f); C.fov += (fov - C.fov) * f; cam.position.copy(C.pos); cam.lookAt(C.mira); if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = C.fov; cam.updateProjectionMatrix(); }
+  const f = C.corte ? 1 : 1 - Math.exp(-dt * k); C.corte = false; C.pos.lerp(des, f); C.mira.lerp(mir, f); C.fov += (fov - C.fov) * f; cam.position.copy(C.pos); cam.lookAt(C.mira);
+  // celular en horizontal: la imagen se corre a la derecha para que los botones no tapen el equipo
+  const cor = asp > 1 && innerHeight < 520 && J.enJuego && J.lugar === 'arriba' && op.primera && !demo.activo ? { tm: 0.2, nb: 0.2 }[J.vista] ?? 0.07 : 0; C.cor = (C.cor || 0) + (cor - (C.cor || 0)) * f;
+  if (C.cor > 0.002) cam.setViewOffset(innerWidth, innerHeight, -C.cor * innerWidth, 0, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset(); if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = C.fov; cam.updateProjectionMatrix(); }
   // en primera persona se oculta la cabeza recién cuando la cámara llegó
   const cerca = op.h && C.pos.distanceTo(op.ojos()) < 0.42 && enPrimera(); if (cerca !== op.fpOculta) { op.fpOculta = cerca; const q = op.primera; op.primera = cerca; op.vestir(); op.primera = q; }
 }
@@ -124,6 +139,7 @@ const pg = V();
 function ubicarGlobos() { // el globo sigue la cabeza; con la vista propia queda abajo, sobre la barra
   for (const [i, p, propio] of [['dichoOp', op, enPrimera()], ['dichoComp', comp, op.primera && J.lugar === 'arriba']]) {
     const d = $(i); if (d.hidden || !p.h) continue; const w = d.offsetWidth, h = d.offsetHeight; let x = innerWidth / 2, y = innerHeight - 96, ver = true; if (propio && J.lugar === 'arriba' && innerWidth > 1000) { x = innerWidth * 0.18; y = innerHeight * (p === comp ? 0.8 : 0.55); }
+    if (propio && J.lugar === 'arriba' && innerHeight < 520 && innerWidth > innerHeight) { x = innerWidth * 0.84; y = innerHeight * (p === comp ? 0.88 : 0.62); }
     if (!propio) { p.h.Head.getWorldPosition(pg); pg.y += 0.32; pg.project(cam); ver = pg.z < 1; x = (pg.x + 1) / 2 * innerWidth; y = (1 - pg.y) / 2 * innerHeight - 22; if (!ver) { x = innerWidth / 2; y = innerHeight - 180; } }
     d.style.transform = `translate(${limitar(x - w / 2, 8, innerWidth - w - 8)}px,${limitar(y - h, 8, innerHeight - h - 30)}px)`;
   }
@@ -262,7 +278,7 @@ function menuSimular() {
 }
 
 let firmaT = ''; function marcarTeclas() { // actualiza la lista cuando cambia la situación y resalta la tecla apretada
-  const f = [J.lugar, op.primera, J.enJuego, J.foco, prefs.teclas, J.ocupado, $('acciones').children.length, control.puerta, control.gancho, J.vista, control.candado].join(); if (f !== firmaT) { firmaT = f; listaTeclas(); $('frases').hidden = !(J.enJuego && !J.foco && J.lugar === 'arriba' && J.vista !== 'nb'); document.body.classList.toggle('en-pc', J.enJuego && J.lugar === 'arriba' && J.vista === 'nb' && op.primera && control.puerta); }
+  const f = [J.lugar, op.primera, J.enJuego, J.foco, prefs.teclas, J.ocupado, $('acciones').children.length, control.puerta, control.gancho, J.vista, control.candado].join(); if (f !== firmaT) { firmaT = f; listaTeclas(); $('frases').hidden = !(J.enJuego && !J.foco && J.lugar === 'arriba' && J.vista !== 'nb'); $('palanca').classList.toggle('v', J.enJuego && J.lugar === 'suelo'); document.body.classList.toggle('en-alto', J.enJuego && J.lugar === 'arriba'); document.body.classList.toggle('en-pc', J.enJuego && J.lugar === 'arriba' && J.vista === 'nb' && op.primera && control.puerta); }
   if (!$('teclas').hidden) for (const q of $('teclas').querySelectorAll('kbd')) q.classList.toggle('ap', !!teclas[q.dataset.t]);
 }
 
@@ -299,7 +315,7 @@ function tildar(s, b) {
   son.iniciar(); const si = !J.seg.has(s.id); if (si) J.seg.add(s.id); else J.seg.delete(s.id); b.classList.toggle('ok', si); b.setAttribute('aria-pressed', String(si)); if (si) son.tilde(); J.foco = 'seg:' + s.foco;
   if (s.id === 'comunicacion') op.equipar({ radio: si }); else if (['casco', 'lentes', 'guantes', 'zapaton', 'cinturon', 'llave'].includes(s.id)) op.equipar({ [s.id]: si }); else if (s.id === 'companero') verCompanero(si); else if (s.id === 'conos') eq.senal.visible = si; else if (s.id === 'escalera') { J.escMeta = si ? 1 : 0; if (si) son.metal(); } else if (s.id === 'pertiga') eq.per.visible = si; contar();
 }
-$('segOk').onclick = () => { $('seg').hidden = true; $('hud').hidden = false; J.foco = ''; J.enJuego = true; J.t0 = mundo.reloj.value; J.tPaso = 0; C.yaw = 0.7; C.pit = 0.1; C.dist = 4.8; $('palanca').classList.add('v'); botonVista(); mostrarPaso(); acciones(); };
+$('segOk').onclick = () => { $('seg').hidden = true; $('hud').hidden = false; J.foco = ''; J.enJuego = true; J.t0 = mundo.reloj.value; J.tPaso = 0; C.yaw = 0.7; C.pit = 0.1; C.dist = 4.8; botonVista(); mostrarPaso(); acciones(); };
 
 const TECLAS = [['W A S D', 'Caminar'], ['Shift', 'Más rápido'], ['Mouse', 'Mirar (arrastrar)'], ['Rueda', 'Acercar o alejar']];
 function listaTeclas() { // lista semitransparente en la vista de afuera; las acciones salen de la barra de abajo
@@ -310,7 +326,7 @@ function listaTeclas() { // lista semitransparente en la vista de afuera; las ac
 }
 function mostrarPaso() {
   const p = pasoActual(), o = $('objetivo'); if (J.libre) { o.hidden = false; $('objN').textContent = 'Práctica libre'; $('objT').textContent = `ETC N° ${NUMERO}`; $('objA').textContent = 'Subí, abrí la puerta y tocá los botones. “Simular” provoca fallas y congelamientos.'; return; }
-  o.hidden = !p; if (!p) return; $('objN').textContent = `${J.mision.titulo}, paso ${J.paso + 1} de ${J.mision.pasos.length}`; $('objT').textContent = p.t; $('objA').textContent = J.desvio || (prefs.ayudas ? p.a : '');
+  o.hidden = !p; if (!p) return; $('objN').textContent = `${J.mision.titulo}, paso ${J.paso + 1} de ${J.mision.pasos.length}`; $('objT').textContent = p.t; $('objA').textContent = J.desvio || (prefs.ayudas ? (tactil ? p.a.replace(' (tecla V)', '') : p.a) : '');
 }
 function revisar(dt) {
   if (!J.enJuego || J.libre || J.foco) return; J.tPaso += dt; const p = pasoActual(); if (!p || J.ocupado && p.radio) return;
@@ -341,8 +357,8 @@ const pausa = () => { if (J.foco || !$('modal').hidden) return; modal((t) => { t
 $('btnPausa').onclick = pausa;
 function opciones() {
   modal((t) => {
-    t.append(el('h2', 'Opciones')); const l = el('label', 'Calidad gráfica'), s = document.createElement('select'); s.id = 'opCal'; for (const [v, n] of [['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']]) { const o = el('option', n); o.value = v; s.append(o); } s.value = prefs.calidad; s.onchange = () => { prefs.calidad = s.value; guardar(); ponerNivel(s.value === 'auto' ? 'alta' : s.value); }; l.append(s); t.append(l);
-    for (const [k, n] of [['sonido', 'Sonido'], ['voz', 'Voz de la radio'], ['ayudas', 'Mostrar ayudas'], ['teclas', 'Mostrar lista de teclas']]) { const q = el('label', n), i = document.createElement('input'); i.type = 'checkbox'; i.id = 'op_' + k; i.checked = prefs[k]; i.onchange = () => { prefs[k] = i.checked; guardar(); son.voz = prefs.voz; if (k === 'sonido') son.silenciar(i.checked); mostrarPaso(); acciones(); }; q.append(i); t.append(q); }
+    t.append(el('h2', 'Opciones')); const l = el('label', 'Calidad gráfica'), s = document.createElement('select'); s.id = 'opCal'; for (const [v, n] of [['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']]) { const o = el('option', n); o.value = v; s.append(o); } s.value = prefs.calidad; s.onchange = () => { prefs.calidad = s.value; guardar(); ponerNivel(s.value === 'auto' ? (tactil ? 'movil' : 'alta') : s.value); }; l.append(s); t.append(l);
+    for (const [k, n] of [['ayudas', 'Mostrar ayudas'], ['teclas', 'Mostrar lista de teclas']]) { const q = el('label', n), i = document.createElement('input'); i.type = 'checkbox'; i.id = 'op_' + k; i.checked = prefs[k]; i.onchange = () => { prefs[k] = i.checked; guardar(); mostrarPaso(); acciones(); }; q.append(i); t.append(q); }
     t.append(boton('Listo', cerrarModal, 'pri'), el('p', 'Persona 3D: Microsoft Rocketbox (MIT). Motor: three.js (MIT). Voces incluidas: sintéticas, generadas con Supertonic 3. Pasto: opengameart.org (CC BY 3.0), modificado. Los menús de la pantalla son una aproximación.', 'creditos'));
   });
 }
@@ -417,9 +433,10 @@ let nCarga = 0; const avance = () => { nCarga++; $('cargaBarra').style.width = M
 (async () => {
   try {
     await mundo.cargar(avance); $('cargaTxt').textContent = 'Montando el equipo'; eq = new Equipo(scene, mundo, control); await Promise.all([op.cargar(), comp.cargar()]); comp.equipar({ casco: true, lentes: false, guantes: true, zapaton: true, cinturon: true, radio: true }); comp.mix.update(3.1); comp.mira = 0; comp.foco = V(1, 1.5, 3); avance(); if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
-    son.on = prefs.sonido; son.voz = prefs.voz; control.avisar('cambio'); eq.refrescar(); irMenu(); armarPost(); medir(); paso(0.016); renderer.compile(scene, cam); dibujar();
+    control.avisar('cambio'); eq.refrescar(); irMenu(); armarPost(); medir(); paso(0.016); renderer.compile(scene, cam); dibujar();
   } catch (e) { console.error(e); $('cargaTxt').textContent = 'No se pudo cargar el simulador. Recargá la página. Detalle: ' + e.message; return; }
   $('carga').style.opacity = 0; setTimeout(() => $('carga').remove(), PRUEBA ? 0 : 900);
+  prepararCelular();
   window.SIM = { listo: true, demo, callar, porRadio, J, C, control, eq, op, comp, mundo, cam, scene, renderer, elegir, irMenu, hacer, activar, MISIONES, paso, dibujar, teclas, ponerNivel, correr(s, dt = 1 / 30) { return (async () => { for (let t = 0; t < s; t += dt) { paso(dt); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } })(); } };
   if (PRUEBA) return;
   let ant = performance.now(), n = 0, ac = 0;

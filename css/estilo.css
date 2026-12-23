@@ -1,8 +1,8 @@
 @font-face{font-family:'Comic Neue';font-weight:700;font-display:swap;src:url(../vendor/comic-neue-latin-700-normal.woff2) format('woff2')}
-:root{--cel:#4fc9d6;--rojo:#d8232f;--azul:#1f3f93;--tinta:#10171a;--papel:#f4f5f2;--vidrio:rgba(13,20,23,.78);color-scheme:light}
+:root{--cel:#4fc9d6;--rojo:#d8232f;--azul:#1f3f93;--tinta:#10171a;--papel:#f4f5f2;--vidrio:rgba(13,20,23,.78);color-scheme:light;--iz:env(safe-area-inset-left,0px);--de:env(safe-area-inset-right,0px);--ar:env(safe-area-inset-top,0px);--ab:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:#8fb4d8;color:#fff;font:16px/1.45 Barlow,"Segoe UI",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1417;color:#fff;font:16px/1.45 Barlow,"Segoe UI",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;line-height:1.05;margin:0}
 canvas#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 button{font:600 16px/1.2 Barlow,"Segoe UI",Arial,sans-serif;min-height:44px;padding:10px 16px;border:0;border-radius:6px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
@@ -74,3 +74,36 @@ button:disabled{opacity:.45;cursor:default}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .en-pc .dicho{display:none}.en-pc #avisos{top:auto;bottom:76px}@media(max-width:1000px){.en-pc #avisos{bottom:200px}}
+
+/* celular: márgenes de la cámara y la barra inferior */
+.tactil #objetivo{left:calc(var(--iz) + 12px);top:calc(var(--ar) + 12px)}.tactil #arribaDer{right:calc(var(--de) + 12px);top:calc(var(--ar) + 12px)}.tactil #acciones{bottom:calc(var(--ab)*.6 + 14px)}.tactil #palanca{left:calc(var(--iz) + 18px)}
+.tactil .tablero{padding-left:calc(var(--iz) + 20px);padding-top:calc(var(--ar) + 20px);padding-bottom:calc(var(--ab) + 20px)}.tactil .hoja{padding-right:calc(var(--de) + 16px);padding-bottom:calc(var(--ab) + 14px)}
+#modal{place-items:initial}.tarjeta{margin:auto}.demo .tarjeta{margin-top:0}@media(min-width:1001px){.demo .tarjeta{margin:auto}}
+#notaIos{margin:0;color:#cfe3e6;font-size:15px}
+/* celular en horizontal: poco alto, se usan las esquinas y el centro queda libre */
+@media(max-height:520px) and (orientation:landscape){
+#objetivo{width:min(310px,38%);padding:7px 11px}#objetivo small{display:block;font-size:12.5px;line-height:1.25}#objetivo b{font-size:18px}#objetivo p{margin-top:2px;font-size:13px;line-height:1.25}
+#arribaDer{flex-direction:row-reverse;gap:6px}#arribaDer button{min-height:38px;padding:7px 12px;font-size:14px}
+#acciones{left:auto;transform:none;right:calc(var(--de) + 12px);width:auto;max-width:calc(100% - var(--iz) - var(--de) - 150px);justify-content:flex-end;gap:6px}.tactil #acciones{bottom:calc(var(--ab)*.5 + 10px)}#acciones button{min-height:40px;padding:8px 11px;font-size:14.5px}
+.tactil #palanca{left:calc(var(--iz) + 10px);bottom:calc(var(--ab)*.5 + 10px)}
+#avisos{left:auto;right:calc(var(--de) + 12px);top:calc(var(--ar) + 58px);transform:none;justify-items:end;gap:5px;width:min(300px,40%)}#avisos div{padding:6px 11px;font-size:14px;line-height:1.25}
+#subt{bottom:calc(var(--ab)*.5 + 104px);font-size:16px;line-height:1.25;width:min(460px,56%)}#subt b{font-size:13px}
+.dicho{max-width:200px;padding:8px 15px 9px;font-size:15px}.dicho.largo{max-width:250px;font-size:14px}
+#frases.abierta:not([hidden]){right:calc(var(--de) + 12px);bottom:calc(var(--ab)*.5 + 100px);max-height:calc(100% - 165px)}
+.tablero{width:min(520px,62%);gap:11px}.tactil .tablero{padding-top:calc(var(--ar) + 14px)}.tablero h1{font-size:32px}.tablero header p{font-size:14px;margin-top:2px}
+.hoja{width:calc(min(430px,52%) + var(--de));height:100%;align-self:auto;padding:10px 14px;gap:6px;border-top-width:6px}.hoja h2{font-size:24px}.hoja p{font-size:13px;line-height:1.25}#segLista b{font-size:15px}#segLista small{font-size:13px}
+#modal{padding:10px calc(var(--de) + 12px) 10px calc(var(--iz) + 12px)}.tarjeta{padding:12px 18px;gap:8px;width:min(600px,100%)}.tarjeta h2{font-size:24px}.tarjeta .orden{font-size:16px;line-height:1.25}.puntos{font-size:44px}.tarjeta button{padding:8px 14px;min-height:40px;font-size:15px}
+#demo{left:calc(var(--iz) + 10px);right:auto;top:calc(var(--ar) + 10px);width:min(300px,38%);padding:8px 11px;gap:3px}#demo small{font-size:12.5px;line-height:1.25}#demo b{font-size:18px}#demo p{font-size:13.5px;line-height:1.28}#demo button{min-height:36px;padding:6px 9px;font-size:13.5px}
+.demo #modal{padding:10px calc(var(--de) + 12px) 10px calc(var(--iz) + min(300px,38%) + 22px)}.demo #arribaDer{display:none}.demo #avisos{bottom:auto;top:calc(var(--ar) + 12px)}.demo #subt{left:auto;right:calc(var(--de) + 12px);transform:none}
+.en-pc #avisos{top:auto;bottom:calc(var(--ab)*.5 + 10px)}
+/* arriba, los botones van en dos columnas a la izquierda para no tapar el panel ni la computadora */
+.en-alto #acciones{left:calc(var(--iz) + 12px);right:auto;width:min(270px,34%);max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:5px}.en-alto #acciones button{min-height:36px;padding:5px 6px;font-size:14px;line-height:1.1}
+.en-alto #subt{left:auto;right:calc(var(--de) + 12px);bottom:calc(var(--ab)*.5 + 12px);transform:none;width:min(460px,54%)}.en-alto #frases.abierta:not([hidden]){bottom:calc(var(--ab)*.5 + 10px);max-height:calc(100% - 80px)}
+.hoja{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;align-items:center}.hoja>p{display:none}.hoja #segLista{grid-area:2/1/3/3;align-self:stretch}#segOk{grid-area:1/2;min-height:38px;padding:6px 14px;font-size:15px}#segLista button{padding:5px 10px}
+.tarjeta{padding:9px 16px 11px;gap:6px}.tarjeta h2{font-size:21px}.tarjeta button{min-height:38px;padding:7px 13px}}
+
+/* autoría: fija abajo a la izquierda del menú y en la pantalla de carga */
+.autor b{font-weight:600}#carga .autor{margin:16px 0 0;font-size:15px;max-width:440px}
+#autor{position:sticky;bottom:0;margin:0 calc(clamp(18px,4vw,40px)*-1) calc(clamp(18px,4vw,40px)*-1);padding:9px clamp(18px,4vw,40px) 10px;background:rgba(13,20,23,.95);color:#cfe3e6;font-size:13.5px;line-height:1.3}
+.tactil #autor{margin:0 calc(clamp(18px,4vw,40px)*-1) calc(var(--ab)*-1 - 20px) calc(var(--iz)*-1 - 20px);padding-left:calc(var(--iz) + 20px);padding-bottom:calc(var(--ab)*.6 + 8px)}
+@media(max-height:520px) and (orientation:landscape){#autor{font-size:12px;padding-top:5px}}

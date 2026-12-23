@@ -1,5 +1,7 @@
 # Simulador ETC Tavrida
 
+Elaborado por Ing. Fabián Lovera para la Dirección Ejecutiva de Proyectos de Redes Inteligentes.
+
 Simulador 3D para practicar la operación del reconectador Tavrida (gabinete RC5_4) en una red de distribución. Corre en el navegador, en computadora o celular, sin instalar nada.
 
 ## Qué se practica
@@ -71,3 +73,9 @@ Es material de práctica. No reemplaza los instructivos vigentes ni la autorizac
 - Letra de los globos: Comic Neue, licencia OFL.
 - Textura de pasto: opengameart.org, a través de los ejemplos de three.js, CC BY 3.0, modificada.
 - El resto de los modelos y texturas se hizo para este simulador.
+
+## En el celular
+
+Funciona en vertical y en horizontal; al girar el teléfono la escena ocupa toda la ventana. En Android hay un botón "Pantalla completa". En iPhone, Safari no permite ocultar su barra desde la página: con Compartir y "Agregar a inicio" se abre desde el ícono, sin la barra.
+
+El sonido va siempre activado y empieza con el primer toque.
