@@ -424,8 +424,8 @@ export class Equipo {
   }
 
   pertiga() { // telescópica
-    const G = this.per = new THREE.Group(); this.s.add(G); const M = this.M, am = new THREE.MeshStandardMaterial({ color: 0xf1b90b, roughness: 0.35 });
-    this.perT = [0.019, 0.0165, 0.014, 0.012].map((r, i) => { const o = new THREE.Group(); G.add(o); this.cil(r, 1.75, am, V(0, 0.875, 0), o, 14); this.cil(r + 0.003, 0.05, M.negro, V(0, 1.73, 0), o, 14); return o; });
+    const G = this.per = new THREE.Group(); this.s.add(G); const M = this.M, nar = new THREE.MeshStandardMaterial({ color: 0xff6e00, roughness: 0.6, envMapIntensity: 0.6, emissive: 0xff5a00, emissiveIntensity: 0.10 });
+    this.perT = [0.019, 0.0165, 0.014, 0.012].map((r, i) => { const o = new THREE.Group(); G.add(o); this.cil(r, 1.75, nar, V(0, 0.875, 0), o, 14); this.cil(r + 0.003, 0.05, M.negro, V(0, 1.73, 0), o, 14); return o; });
     const c = this.perC = new THREE.Group(); G.add(c); this.cil(0.012, 0.08, M.negro, V(0, 0.03, 0), c, 12); this.malla(new THREE.TorusGeometry(0.022, 0.005, 8, 18, 4.6), M.acero, V(0.0, 0.095, 0), c).rotation.z = 2.4;
     this.extender(0); G.position.set(-0.55, 0.05, 0.35); G.rotation.set(-0.12, 0, 0.08); G.visible = false;
   }
