@@ -136,7 +136,8 @@ export const MISIONES = [
     id: 'usb', titulo: 'Conectar la computadora', tema: 'Puerto USB del panel', // eventos de ejemplo, con los nombres que usa el registro simulado; el más nuevo va primero
     ini: () => ({ eventos: [[42, 'Modo Remoto por MMI'], [44, 'Cerrado por MMI'], [44, 'Orden de cierre por MMI'], [47, 'Abierto por MMI'], [47, 'Orden de apertura por MMI'], [49, 'Modo Local por MMI']].map(([min, texto]) => ({ h: new Date(Date.now() - min * 60000), texto })) }),
     orden: `Conectar la computadora al ETC N° ${NUM} y verificar el registro de eventos.`, repite: ['Conectar la computadora y cambiar el ajuste del ETC N° 41576.', 'Abrir en forma local el ETC N° 41576.', 'Conectar la computadora al ETC N° 41576 y verificar los eventos.'], bien: 2,
-    pasos: [S.numero, S.subir, S.puerta, { t: 'Abrí la tapa del puerto USB', a: 'Está abajo a la izquierda del panel. Tocala.', ok: (s) => s.c.usbTapa || s.c.usb, usb: true }, { t: 'Conectá el cable USB', a: 'Tocá otra vez el puerto.', ok: (s) => s.c.usb, usb: true, conectar: true }, { t: 'Mirá los eventos en la computadora', a: 'Tocá “Ver computadora”.', ok: (s) => s.visto('notebook'), pc: true }, { t: 'Desconectá el cable y cerrá la tapa', a: 'Tocá “Ver panel” y después el puerto USB dos veces.', ok: (s) => !s.c.usb && !s.c.usbTapa, usb: true }, S.cerrarp, S.bajar, S.informar('Registro de eventos verificado. Cable retirado y gabinete cerrado.')],
+    pasos: [S.numero, S.subir, S.puerta, { t: 'Abrí la tapa del puerto USB', a: 'Está abajo a la izquierda del panel. Tocala.', ok: (s) => s.c.usbTapa || s.c.usb, usb: true }, { t: 'Conectá el cable USB', a: 'Tocá otra vez el puerto.', ok: (s) => s.c.usb, usb: true, conectar: true }, { t: `Elegí el ETC ${NUM} en el TELARM`, a: `En la lista de la izquierda tocá ${NUM}, dentro de SRO 05.`, ok: (s) => s.c.telarm.sel === NUM, pc: 1 },
+      { t: 'Conectá el TELARM al equipo', a: 'En la pantalla de la computadora tocá “Conectar”.', ok: (s) => s.c.telarm.con, pc: 2 }, { t: 'Mirá los eventos en la computadora', a: 'En “Registros” tocá “Eventos” y leé la lista.', ok: (s) => s.visto('notebook'), pc: 3 }, { t: 'Desconectá el cable y cerrá la tapa', a: 'Tocá “Ver panel” y después el puerto USB dos veces.', ok: (s) => !s.c.usb && !s.c.usbTapa, usb: true }, S.cerrarp, S.bajar, S.informar('Registro de eventos verificado. Cable retirado y gabinete cerrado.')],
     reglas: [noAbrir], cierre: 'La computadora lee mediciones y eventos sin cambiar la posición del equipo.',
   },
 ];
@@ -163,6 +164,11 @@ export function comoSeguir(s, p) {
   if (p.conectar || p.pc) {
     if (!c.usb) { if (!c.usbTapa) return 'La tapa del puerto USB está cerrada. Tocá el puerto para abrirla y otra vez para conectar el cable.'; if (p.pc) return 'El cable está desconectado. Tocá el puerto USB para conectarlo.'; }
     if (p.conectar) return null;
+  }
+  if (p.pc && c.activo) {
+    if (s.vista !== 'nb') return 'Tocá “Ver computadora”.';
+    if (p.pc > 1 && c.telarm.sel !== NUM) return `Elegiste otro equipo. En la lista de la izquierda tocá ${NUM}.`;
+    return p.pc > 2 && !c.telarm.con ? 'El TELARM está desconectado. Tocá “Conectar” en la pantalla.' : null;
   }
   if (p.luz === 'onoff' ? c.energia === 'off' && !c.alimentado : !c.activo) {
     if (!c.alimentado) return 'El control quedó sin alimentación. Tocá “Ver llaves TM” y subí las llaves.';

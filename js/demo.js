@@ -47,7 +47,9 @@ export const GUIA = {
   'Mirá el registro de fallas': ['La luz MALF está prendida. Se abre el registro de fallas y se lee qué anomalía hay.', 'Manual Tavrida, indicación del panel'],
   'Abrí la tapa del puerto USB': ['Se abre la tapa del puerto USB del panel.', 'Manual Tavrida'],
   'Conectá el cable USB': ['Se conecta la computadora con el cable USB.', 'Manual Tavrida'],
-  'Mirá los eventos en la computadora': ['Se leen los eventos y las mediciones. Leer no cambia la posición del equipo.', 'Manual Tavrida'],
+  'Elegí el ETC 41576 en el TELARM': ['En el programa TELARM se elige el equipo de la orden. El número tiene que coincidir con el del poste.', ''],
+  'Conectá el TELARM al equipo': ['Con la interfaz USB elegida se aprieta Conectar. El programa lee los registros del equipo.', 'Pantalla de TELARM Lite'],
+  'Mirá los eventos en la computadora': ['Se abre el registro de eventos y se lee qué pasó y a qué hora. Leer no cambia la posición del equipo.', 'Manual Tavrida'],
   'Desconectá el cable y cerrá la tapa': ['Se desconecta el cable y se cierra la tapa, para que no entre humedad.', ''],
 };
 // explicaciones propias de un paso en una misión: "misión:número de paso"
@@ -107,7 +109,8 @@ export class Demo {
     else if (/llaves TM/.test(t)) { await this.accion('Ver llaves TM'); await this.jugar(0.8); for (const k of ['ca1', 'ca2', 'bat']) { this.activar('tm:' + k); await this.jugar(1); } }
     else if (/ON\/OFF/.test(t)) { if (J.vista !== 'panel') await this.accion('Ver panel'); await B('onoff'); if (!sig() && c.energia === 'arrancando') { await this.jugar(4); await this.accion('Adelantar'); } }
     else if (/^Esperá a que/.test(t)) { await this.jugar(4); if (!sig()) await this.accion('Adelantar'); }
-    else if (/USB|cable/.test(t)) { this.activar('usb'); await this.jugar(1.2); if (!sig()) this.activar('usb'); } else if (/computadora/.test(t)) await this.accion('Ver computadora');
+    else if (p.pc) { if (J.vista !== 'nb') await this.accion('Ver computadora'); await this.jugar(1); this.activar('telarm:' + ['sel:41576', 'con', 'reg:eventos'][p.pc - 1]); await this.jugar(p.pc > 2 ? 3 : 1); }
+    else if (/USB|cable/.test(t)) { this.activar('usb'); await this.jugar(1.2); if (!sig()) this.activar('usb'); }
     else for (let k = 0; k < 5 && !sig(); k++) { const b = /Local|Remoto|si responde/.test(t) ? 'modo' : /^Abrí el rec/.test(t) ? 'abrir' : /^Cerrá el rec|no se puede cerrar/.test(t) ? 'cerrar' : /grupo 4/.test(t) ? 'grp' : /recierre/.test(t) ? 'ar' : null; if (!b) break; if (J.vista !== 'panel') await this.accion('Ver panel'); await B(b); }
     await this.hasta(sig); await this.voces(); if (p.orden) { await this.explicar(TXT.repite, 'Nueva orden'); await this.opcion(p.orden.bien); await this.voces(); }
   }

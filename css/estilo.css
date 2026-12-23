@@ -72,3 +72,5 @@ button:disabled{opacity:.45;cursor:default}
 @media(max-width:1000px){#avisos{top:150px;width:min(420px,92%)}}
 @media(max-width:640px){#objetivo{width:calc(100% - 206px);padding:9px 12px}#objetivo b{font-size:19px}#objetivo p{font-size:14px}#arribaDer button{padding:8px 12px;font-size:15px}#acciones button{padding:9px 12px;font-size:15px}.hoja{height:56%;align-self:flex-end}#subt{font-size:17px;bottom:150px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.en-pc .dicho{display:none}.en-pc #avisos{top:auto;bottom:76px}@media(max-width:1000px){.en-pc #avisos{bottom:200px}}

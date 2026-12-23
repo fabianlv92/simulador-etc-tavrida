@@ -55,6 +55,7 @@ Se publica con GitHub Pages desde la rama `main`, carpeta raíz: <https://fabian
 | Operador y equipos de protección | `js/operador.js` |
 | Frases, respuestas del Centro y voces | `js/frases.js`, audios en `assets/voz/` |
 | Demostración automática y explicaciones de cada paso | `js/demo.js` |
+| Pantalla del TELARM en la computadora | `js/telarm.js` |
 | Sonidos y efecto de radio | `js/sonido.js` |
 | Ruta, vehículos, cielo y vegetación | `js/mundo.js` |
 

@@ -1,5 +1,6 @@
 // Poste, reconectador, gabinete RC5_4 con su panel, escalera, conos y pértiga.
 import * as THREE from 'three';
+import * as telarm from './telarm.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SOMBRA } from './mundo.js';
 
@@ -389,8 +390,8 @@ export class Equipo {
     const tec = lienzo(690, 480, (g) => { g.fillStyle = '#26282b'; g.fillRect(0, 0, 690, 480); g.fillStyle = '#101113'; for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) g.fillRect(28 + c * 46, 28 + r * 46, 40, 40); g.fillRect(230, 300, 230, 130); });
     this.malla(new THREE.PlaneGeometry(0.34, 0.235).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tec, roughness: 0.6 }), V(0, 0.0135, 0), G, false);
     const tapa = new THREE.Group(); tapa.position.set(0, 0.012, -0.118); tapa.rotation.x = -0.32; G.add(tapa); this.caja(0.345, 0.225, 0.008, M.epoxi, V(0, 0.113, 0), tapa, 0.004);
-    const c = this.nbC = document.createElement('canvas'); c.width = 960; c.height = 600; this.nbT = new THREE.CanvasTexture(c); this.nbT.colorSpace = THREE.SRGBColorSpace; this.nbT.anisotropy = 8;
-    const pan = this.malla(new THREE.PlaneGeometry(0.325, 0.203), new THREE.MeshBasicMaterial({ map: this.nbT, toneMapped: false }), V(0, 0.115, 0.0045), tapa, false); pan.userData.accion = 'notebook'; this.nbP = pan; this.tocables.push(pan);
+    const c = this.nbC = document.createElement('canvas'); c.width = telarm.AN * 2; c.height = telarm.AL * 2; this.nbT = new THREE.CanvasTexture(c); this.nbT.colorSpace = THREE.SRGBColorSpace; this.nbT.anisotropy = 8;
+    const pan = this.malla(new THREE.PlaneGeometry(0.325, 0.183), new THREE.MeshBasicMaterial({ map: this.nbT, toneMapped: false }), V(0, 0.115, 0.0045), tapa, false); pan.userData.accion = 'notebook'; this.nbP = pan; this.tocables.push(pan);
     // cable USB
     const u = V(CPM.x + this.usbPos[0], CPM.y + this.usbPos[1] + 0.004, FRENTE + 0.047);
     this.cableUsb = this.tubo([u, u.clone().add(V(0.002, -0.004, 0.03)), u.clone().add(V(0.03, -0.12, 0.09)), V(0.05, GAB.y + 0.04, FRENTE + 0.20), V(0.17, GAB.y - 0.13, FRENTE + 0.24), V(0.27, GAB.y - 0.135, FRENTE + 0.17), V(0.31, GAB.y - 0.108, FRENTE + 0.09)], 0.0026, M.cable, this.s, 70); this.cableUsb.visible = false;
@@ -460,14 +461,8 @@ export class Equipo {
   }
 
   dibujarNotebook() {
-    const g = this.nbC.getContext('2d'), c = this.c, m = c.mediciones(), W = 960, H = 600; g.fillStyle = '#e9ecef'; g.fillRect(0, 0, W, H); g.fillStyle = '#0c6b45'; g.fillRect(0, 0, W, 46); g.fillStyle = '#fff'; g.font = '700 24px Arial'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    g.fillText(`TELARM (simulado)   ETC ${NUMERO}`, 18, 24); const con = c.usb && c.activo; g.textAlign = 'right'; g.fillText(con ? 'Conectado por USB' : 'Sin conexión', W - 18, 24); g.textAlign = 'left'; g.fillStyle = '#222';
-    if (!con) { g.font = '26px Arial'; g.textAlign = 'center'; g.fillText(c.usb ? 'El control no responde. ¿Está encendido?' : 'Conecte el cable USB al panel del gabinete', W / 2, H / 2); this.nbT.needsUpdate = true; return; }
-    const fila = (a, b, x, y, col = '#222') => { g.fillStyle = '#666'; g.font = '20px Arial'; g.fillText(a, x, y); g.fillStyle = col; g.font = '700 22px Arial'; g.fillText(b, x + 190, y); };
-    g.fillStyle = '#fff'; g.fillRect(16, 60, 454, 300); g.fillRect(486, 60, 458, 300); g.fillRect(16, 374, 928, 212); g.fillStyle = '#0c6b45'; g.font = '700 22px Arial'; g.fillText('Estado', 32, 84); g.fillText('Mediciones', 502, 84); g.fillText('Registro de eventos', 32, 398);
-    [['Posición', c.gancho ? 'Abierto y bloqueado' : c.cerrado ? 'Cerrado' : 'Abierto', c.cerrado ? '#c21820' : '#0b8a2a'], ['Modo', c.modo === 'L' ? 'Local' : 'Remoto'], ['Protección', c.prot ? 'ON' : 'OFF'], ['Falla a tierra', c.ef ? 'ON' : 'OFF'], ['Religamento', c.ar ? 'ON' : 'OFF'], ['Línea viva', c.hl ? 'ON' : 'OFF'], ['Grupo activo', String(c.grupo)]].forEach(([a, b, k], i) => fila(a, b, 32, 120 + i * 34, k));
-    [['Ia', m.Ia.toFixed(1) + ' A'], ['Ib', m.Ib.toFixed(1) + ' A'], ['Ic', m.Ic.toFixed(1) + ' A'], ['Uab', m.Uab.toFixed(2) + ' kV'], ['Ubc', m.Ubc.toFixed(2) + ' kV'], ['Uca', m.Uca.toFixed(2) + ' kV'], ['Frecuencia', m.f.toFixed(2) + ' Hz']].forEach(([a, b], i) => fila(a, b, 502, 120 + i * 34));
-    g.font = '19px Arial'; g.fillStyle = '#333'; c.eventos.slice(0, 5).forEach((e, i) => g.fillText(e.h.toLocaleTimeString('es-PY', { hour12: false }) + '   ' + e.texto, 32, 432 + i * 31)); this.nbT.needsUpdate = true;
+    const g = this.nbC.getContext('2d'); if (!this.nbI) { this.nbI = new Image(); this.nbI.onload = () => this.dibujarNotebook(); this.nbI.src = new URL('../assets/telarm.png', import.meta.url).href; }
+    if (!this.nbI.complete || !this.nbI.naturalWidth) return; g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingQuality = 'high'; telarm.dibujar(g, this.nbI, this.c); this.nbT.needsUpdate = true;
   }
 
   refrescar() {

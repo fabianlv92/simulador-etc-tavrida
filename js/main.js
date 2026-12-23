@@ -11,6 +11,7 @@ import { Control } from './control.js';
 import { Sonido } from './sonido.js';
 import { AZAR, CONTESTA, COMPANERO_ESCALERA, ADELANTE, PROCEDA, ORDEN_LIBRE, RADIO, respuesta } from './frases.js';
 import { Demo } from './demo.js';
+import * as telarm from './telarm.js';
 import { SEGURIDAD, MISIONES, AYUDA_BOTON, comoSeguir } from './misiones.js';
 
 const $ = (i) => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -80,9 +81,9 @@ function camara(dt) {
   else if (J.lugar === 'numero') { des.set(1.75, 1.72, 0.25); mir.set(0.15, 2.0, 0); fov = 46 / C.zoom; }
   else if (J.lugar === 'indicador' || J.lugar === 'gancho') { des.set(op.g.position.x, 1.70, op.g.position.z); mir.copy(J.lugar === 'indicador' ? eq.indPos : eq.ganPos); if (J.lugar === 'gancho') mir.y -= 0.12; fov = (J.lugar === 'indicador' ? 9.5 : 15) / C.zoom * (asp < 1 ? 1.5 : 1); k = 4; }
   else if (op.primera && J.lugar === 'arriba') {
-    const tm = J.vista === 'tm', nb = J.vista === 'nb'; des.copy(OJO); if (tm) des.set(-0.10, GAB.y + 0.40, FRENTE + 0.44); if (nb) eq.nbP.localToWorld(des.set(-0.01, 0.02, 0.44)); // de frente a la pantalla, para leer el registro
-    if (nb) eq.nbP.localToWorld(mir.set(0, -0.035, 0)); else if (tm) mir.set(-0.11, GAB.y + 0.215, FRENTE); else mir.set(CPM.x, CPM.y - 0.006, FRENTE); if (!control.puerta) mir.set(0, GAB.y + 0.45, FRENTE);
-    const need = tm ? 0.24 : nb ? 0.40 : 0.262; fov = control.puerta ? Math.max(tm ? 32 : nb ? 43 : 37, 2 * Math.atan(need / 2 / 0.5 / asp) * 57.3) : Math.max(62, 40 / asp); fov /= C.zoom; k = 7;
+    let nbX, nbY, nbW; const tm = J.vista === 'tm', nb = J.vista === 'nb'; des.copy(OJO); if (tm) des.set(-0.10, GAB.y + 0.40, FRENTE + 0.44); if (nb) { [nbX, nbY, nbW] = asp < 1 ? telarm.foco(control.telarm) : [560, 420, 1365]; nbX = (nbX / telarm.AN - 0.5) * 0.325; nbY = (0.5 - nbY / telarm.AL) * 0.183; eq.nbP.localToWorld(des.set(nbX, nbY, 0.42)); } // de frente a la pantalla; en el celular se acerca a la parte que se usa
+    if (nb) eq.nbP.localToWorld(mir.set(nbX, nbY, 0)); else if (tm) mir.set(-0.11, GAB.y + 0.215, FRENTE); else mir.set(CPM.x, CPM.y - 0.006, FRENTE); if (!control.puerta) mir.set(0, GAB.y + 0.45, FRENTE);
+    const need = tm ? 0.24 : nb ? nbW / telarm.AN * 0.325 * 1.06 / 0.84 : 0.262; fov = control.puerta ? Math.max(tm ? 32 : nb ? (asp < 1 ? 5 : 30) : 37, 2 * Math.atan(need / 2 / 0.5 / asp) * 57.3) : Math.max(62, 40 / asp); fov /= C.zoom; k = 7;
   } else if (op.primera && J.lugar === 'suelo') { des.copy(op.ojos()); mir.copy(des).add(V(Math.sin(op.g.rotation.y), 0, Math.cos(op.g.rotation.y))); fov = 62 / C.zoom; k = 18; }
   else {
     const p = op.g.position, sube = J.lugar !== 'suelo'; C.foco.lerp(V(p.x, p.y + (sube ? 1.35 : 1.25) + 0.36 * limitar((2.3 - C.dist) / 1.5, 0, 1), p.z), Math.min(1, dt * 8)); const d = C.dist * (asp < 1 ? 1.25 : 1), cp = Math.cos(C.pit);
@@ -190,7 +191,21 @@ function usarUsb() {
     else { control.usb = true; J.usbListo = true; eq.nb.visible = true; aviso('Cable USB conectado.', 'bien'); } control.avisar('usb'); control.avisar('cambio');
   }, 0.36);
 }
-function verNotebook() { J.vista = 'nb'; mirarCentro(); op.primera = true; botonVista(); setTimeout(() => {}, 0); esperar(1).then(() => J.vistas.add('notebook')); acciones(); }
+function verNotebook() { J.vista = 'nb'; mirarCentro(); op.primera = true; botonVista(); setTimeout(() => {}, 0); acciones(); }
+function usarTelarm(a) {
+  const t = control.telarm; son.boton(); t.error = '';
+  if (a.startsWith('sel:')) { const n = a.slice(4); if (n !== t.sel) Object.assign(t, { sel: n, con: false, reg: null }); }
+  else if (a === 'con') {
+    if (t.con) Object.assign(t, { con: false, reg: null });
+    else if (!control.usb || !control.activo) { t.error = 'Sin respuesta del equipo.'; aviso(control.usb ? 'El control no responde. ¿Está encendido?' : 'Primero conectá el cable USB.', 'mal'); }
+    else if (t.sel !== NUMERO) { t.error = 'El equipo conectado no coincide con el elegido.'; aviso(`Elegí en la lista el equipo de la orden: ${NUMERO}.`, 'mal'); }
+    else { t.con = true; aviso('TELARM conectado al ETC.', 'bien'); }
+  } else if (a === 'ajuste') aviso('La orden es leer registros. Los ajustes no se tocan.', 'mal');
+  else if (!t.con) aviso('Primero tocá “Conectar”.', 'mal');
+  else if (['estado', 'eventos', 'fallas'].includes(a.slice(4))) { t.reg = a.slice(4); if (t.reg === 'eventos') esperar(2).then(() => { if (t === control.telarm && t.reg === 'eventos') J.vistas.add('notebook'); }); }
+  else aviso('Ese registro no forma parte de la práctica.');
+  eq.refrescar(); acciones();
+}
 function hablarRadio() {
   const p = pasoActual(); if (!p?.radio) { radio(ADELANTE); return; }
   const ult = J.mision.pasos[J.paso + 1] == null, hora = new Date().toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -228,7 +243,7 @@ function menuSimular() {
 }
 
 let firmaT = ''; function marcarTeclas() { // actualiza la lista cuando cambia la situación y resalta la tecla apretada
-  const f = [J.lugar, op.primera, J.enJuego, J.foco, prefs.teclas, J.ocupado, $('acciones').children.length, control.puerta, control.gancho].join(); if (f !== firmaT) { firmaT = f; listaTeclas(); $('frases').hidden = !(J.enJuego && !J.foco && J.lugar === 'arriba'); }
+  const f = [J.lugar, op.primera, J.enJuego, J.foco, prefs.teclas, J.ocupado, $('acciones').children.length, control.puerta, control.gancho, J.vista].join(); if (f !== firmaT) { firmaT = f; listaTeclas(); $('frases').hidden = !(J.enJuego && !J.foco && J.lugar === 'arriba' && J.vista !== 'nb'); document.body.classList.toggle('en-pc', J.enJuego && J.lugar === 'arriba' && J.vista === 'nb' && op.primera && control.puerta); }
   if (!$('teclas').hidden) for (const q of $('teclas').querySelectorAll('kbd')) q.classList.toggle('ap', !!teclas[q.dataset.t]);
 }
 
@@ -325,17 +340,18 @@ control.escuchar((ev, d) => {
   if (J.enJuego && J.mision) for (const r of J.mision.reglas) if (r.ev === ev && r.si(J, d)) error(r.msg);
   if (ev === 'abrio') { son.maniobra(); } if (ev === 'cerro') son.maniobra(); if (ev === 'disparo') { son.arco(); son.maniobra(); aviso('Actuó la protección: el ETC abrió.', 'mal'); } if (ev === 'cerro' && d === 'recierre') aviso('Recierre automático.'); if (ev === 'lockout') aviso('El ETC quedó abierto y bloqueado (lockout).', 'mal');
   if (ev === 'cabecera') { son.arco(); aviso('El ETC no despejó la falla. Actuó la cabecera del alimentador.', 'mal'); radio('Salió de servicio el alimentador por cabecera.'); }
-  if (ev === 'sinrespuesta') aviso('El control no responde.'); if (ev === 'energia') acciones(); if (['puerta', 'usb', 'gancho'].includes(ev)) acciones(); eq?.refrescar();
+  if (ev === 'sinrespuesta') aviso('El control no responde.'); if (ev === 'energia') acciones(); if (!control.usb || !control.activo) Object.assign(control.telarm, { con: false, reg: null }); if (['puerta', 'usb', 'gancho'].includes(ev)) acciones(); eq?.refrescar();
 });
 
 // ---------- entrada ----------
 const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), dedos = new Map(); let arr = null, pin = 0;
 function bajoCursor(x, y) {
   if (!J.enJuego || J.foco) return null; pt.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(pt, cam); const L = J.lugar;
-  const r = ray.intersectObjects(eq.tocables.filter((o) => { const a = o.userData.accion; if (a === 'gancho') return L === 'gancho'; if (L !== 'arriba') return false; if (a === 'puerta') return true; if (a === 'notebook') return eq.nb.visible; return control.puerta; }), false); return r[0]?.object.userData.accion || null;
+  const r = ray.intersectObjects(eq.tocables.filter((o) => { const a = o.userData.accion; if (a === 'gancho') return L === 'gancho'; if (L !== 'arriba') return false; if (a === 'puerta') return true; if (a === 'notebook') return eq.nb.visible; return control.puerta; }), false); const a = r[0]?.object.userData.accion;
+  if (a === 'notebook' && J.vista === 'nb') { const z = telarm.zona(r[0].uv.x * telarm.AN, (1 - r[0].uv.y) * telarm.AL, tactil ? 14 : 0); return z && 'telarm:' + z; } return a || null;
 }
 function activar(a) {
-  if (!a) return; if (a.startsWith('boton:')) return pulsar(a.slice(6)); if (a.startsWith('tm:')) return moverTM(a.slice(3)); if (a === 'usb') return usarUsb(); if (a === 'puerta') return hacer(moverPuerta); if (a === 'notebook') return verNotebook(); if (a === 'gancho') return hacer(() => usarGancho(!control.gancho));
+  if (!a) return; if (a.startsWith('boton:')) return pulsar(a.slice(6)); if (a.startsWith('tm:')) return moverTM(a.slice(3)); if (a === 'usb') return usarUsb(); if (a === 'puerta') return hacer(moverPuerta); if (a === 'notebook') return J.vista === 'nb' ? undefined : verNotebook(); if (a.startsWith('telarm:')) return usarTelarm(a.slice(7)); if (a === 'gancho') return hacer(() => usarGancho(!control.gancho));
 }
 function rotar(dx, dy) {
   if (enPrimera()) { const k = 0.0021 * C.fov / 50; if (J.lugar === 'suelo') op.g.rotation.y -= dx * k * 1.6; else C.fpYaw = limitar(C.fpYaw + -dx * k, -1.3, 1.3); C.fpPit = limitar(C.fpPit + -dy * k * -1 * -1, -1.2, 1.3); } else { C.yaw -= dx * 0.006; C.pit = limitar(C.pit + dy * 0.004, -0.55, 1.2); }

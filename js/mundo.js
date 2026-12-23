@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export function cargador() { return new GLTFLoader().register((parser) => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'texturas-img' }; }); }
 
 export const SOL = new THREE.Vector3(0.52, 0.60, 0.62).normalize();
+const NUM_MOVIL = '1585'; // va en las puertas y en el portón
 const BASE = new URL('../assets/', import.meta.url).href;
 const RUTA = { x0: -12.6, x1: -5.6 }, BANQUINA = -2.7;
 
@@ -229,9 +230,32 @@ export class Mundo {
     g.fillStyle = '#48c4d2'; g.fillRect(0, 0, 384, 420);
     g.fillStyle = '#efe9e2'; g.fillRect(28, 8, 328, 182); g.fillStyle = '#d0202c'; g.fillRect(36, 16, 312, 104); g.fillStyle = '#1d3a86'; g.fillRect(36, 134, 312, 48);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '900 88px Arial, sans-serif'; g.fillText('ANDE', 192, 71);
-    g.fillStyle = '#1c1f22'; g.font = '900 122px Arial, sans-serif'; g.fillText('1585', 192, 258);
+    g.fillStyle = '#1c1f22'; g.font = '900 122px Arial, sans-serif'; g.fillText(NUM_MOVIL, 192, 258);
     g.font = '700 32px Arial, sans-serif'; g.fillText('USO OFICIAL', 192, 344); g.fillText('EXCLUSIVO', 192, 384);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
+  }
+
+  // número de móvil en el portón y porta escalera soldado a la caja, detrás de la cabina
+  equiparMovil(m) {
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), negro = new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.45, metalness: 0.3 }); let pintura = negro; m.traverse((o) => { if (o.material?.name === 'pintura') pintura = o.material; });
+    const pon = (g, mat) => { const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; m.add(o); return o; };
+    // tubo doblado: tramos rectos con los codos redondeados
+    const tubo = (pts, r, mat, codo = 0.13) => {
+      const c = new THREE.CurvePath(); let a = pts[0];
+      for (let i = 1; i < pts.length - 1; i++) { const p = pts[i], k = Math.min(codo, p.distanceTo(pts[i - 1]) / 2, p.distanceTo(pts[i + 1]) / 2), e = p.clone().lerp(pts[i - 1], k / p.distanceTo(pts[i - 1])), s = p.clone().lerp(pts[i + 1], k / p.distanceTo(pts[i + 1])); c.add(new THREE.LineCurve3(a, e)); c.add(new THREE.QuadraticBezierCurve3(e, p, s)); a = s; }
+      c.add(new THREE.LineCurve3(a, pts[pts.length - 1])); return pon(new THREE.TubeGeometry(c, 72, r, 12), mat);
+    };
+    const arco = (z, yb, yt, xb, xt) => [V(-xb, yb, z), V(-xt, yt, z), V(xt, yt, z), V(xb, yb, z)];
+    tubo(arco(1.15, 1.14, 1.93, 0.85, 0.72), 0.024, pintura); // arco del porta escalera, del color del móvil
+    tubo(arco(1.27, 1.14, 1.82, 0.85, 0.73), 0.036, negro);
+    for (const x of [-1, 1]) {
+      tubo([V(x * 0.755, 1.68, 1.27), V(x * 0.80, 1.60, 1.72), V(x * 0.85, 1.14, 1.95)], 0.030, negro);
+      for (const [z, r] of [[1.15, 0.05], [1.27, 0.06], [1.95, 0.055]]) pon(new THREE.BoxGeometry(r * 1.9, 0.014, r * 2), negro).position.set(x * 0.85, 1.166, z); // placas soldadas al borde de la caja
+      tubo([V(x * 0.50, 1.92, 1.15), V(x * 0.50, 2.11, 1.15), V(x * 0.50, 2.11, 1.04)], 0.015, negro, 0.03); // topes que sujetan la escalera
+    }
+    const c = document.createElement('canvas'); c.width = 512; c.height = 176; const g = c.getContext('2d'); g.font = '700 170px "Arial Narrow", Arial, "Liberation Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#15191b'; g.fillText(NUM_MOVIL, 256, 96, 490);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const n = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.1375), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })); n.position.set(0.44, 0.985, 2.689); n.receiveShadow = true; m.add(n);
   }
 
   async vehiculos(paso) {
@@ -250,7 +274,7 @@ export class Mundo {
       return luces;
     };
     // móvil de ANDE en la banquina, con las luces titilando
-    this.movil = movil; this.balizas = preparar(movil); movil.position.set(-4.25, 0, -7.8); this.s.add(movil);
+    this.movil = movil; this.balizas = preparar(movil); movil.position.set(-4.25, 0, -7.8); this.s.add(movil); this.equiparMovil(movil);
     const tm = document.createElement('canvas'); tm.width = tm.height = 64; const tg = tm.getContext('2d'), gr = tg.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); tg.fillStyle = gr; tg.fillRect(0, 0, 64, 64);
     const halo = new THREE.CanvasTexture(tm); this.halo = halo;
