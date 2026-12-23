@@ -6,9 +6,9 @@ import { lineasDemo } from './demo.js';
 export const VOZ_GRABADA = false;
 
 const NUM = '41576';
-export const AZAR = ['¡Hola!', "¡Mba'éteko!", "¡Mba'éichapa!", '¡Trabajando a full!', '¡Solución!', '¡Copiado!', '¡Vamos todo!'];
+export const AZAR = ['¡Hola!', "¡Mba'éteko!", "¡Mba'éichapa!", '¡Trabajando a full!', '¡Solución!', '¡Copiado!', '¡Hakueterei!'];
 // lo que contesta el compañero, cuando corresponde
-export const CONTESTA = { '¡Hola!': 'Hola, ¿todo bien?', "¡Mba'éteko!": 'Iporã, ha nde?', "¡Mba'éichapa!": 'Iporãnte.', '¡Vamos todo!': '¡Vamos todo!' };
+export const CONTESTA = { '¡Hola!': 'Hola, ¿todo bien?', "¡Mba'éteko!": 'Iporã, ha nde?', "¡Mba'éichapa!": 'Iporãnte.', '¡Hakueterei!': 'Sí, hace mucho calor. Tomá agua.' };
 export const COMPANERO_ESCALERA = 'Te sostengo la escalera. Subí.';
 
 export const ADELANTE = 'Adelante, le escucho.', PROCEDA = 'Correcto. Proceda.';
@@ -34,7 +34,7 @@ export const respuesta = (p, dice) => p.resp || `Recibido. ${dice}`;
 export const archivo = (quien, t) => `${quien}-${t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90)}`;
 // cómo se lee en voz alta
 export const leible = (t) => t.replace(/N°/g, 'número').replace(/41576/g, 'cuatro, uno, cinco, siete, seis').replace(/41567/g, 'cuatro, uno, cinco, seis, siete').replace(/1205/g, 'uno, dos, cero, cinco').replace(/\bETC\b/g, 'e te cé').replace(/\bSCADA\b/g, 'escada').replace(/LoadBuster/g, 'loud báster').replace(/\bfull\b/g, 'ful').replace(/ON\/OFF/g, 'on of').replace(/\bOff\b/g, 'of').replace(/\bMALF\b/g, 'malf').replace(/\bGRP\b/g, 'ge erre pe').replace(/\bAR\b/g, 'a erre').replace(/\bUSB\b/g, 'u ese be').replace(/bypass/g, 'baipás').replace(/\bMODO\b/g, 'modo').replace(/Bypassear/g, 'Baipasear')
-  .replace(/Mba'éteko/g, 'Mba éteko').replace(/Mba'éichapa/g, 'Mba éichapa').replace(/Iporãnte/g, 'Iporánte').replace(/Iporã, ha nde/g, 'Iporá, ja ndé').replace(/[“”]/g, '');
+  .replace(/Hakueterei/g, 'Jaku eteréi').replace(/Mba'éteko/g, 'Mba éteko').replace(/Mba'éichapa/g, 'Mba éichapa').replace(/Iporãnte/g, 'Iporánte').replace(/Iporã, ha nde/g, 'Iporá, ja ndé').replace(/[“”]/g, '');
 
 export function lineas() { // lista completa, para generar o revisar los audios
   const L = new Map(), a = (q, t) => t && L.set(archivo(q, t), [q, t]);
