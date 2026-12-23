@@ -30,7 +30,7 @@ const LUCES = {
   ar1: [483, 536, 'a'], ar0: [531, 536, 'a'], hl1: [483, 614, 'r'], hl0: [531, 614, 'v'], abr1: [481, 690, 'a'], abr0: [528, 690, 'a'],
   g1: [470, 756, 'a'], g2: [492, 756, 'a'], g3: [514, 756, 'a'], g4: [536, 756, 'a'],
 };
-const TINTA = { r: 0xff1a10, a: 0xff9a08, v: 0x35ff22 };
+const TINTA = { r: 0xff2a20, a: 0xffc414, v: 0x35ff22 };
 export const aPanel = (px, py) => [(px / FX - 0.5) * CPM.w, (0.5 - py / FY) * CPM.h];
 
 function lienzo(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
@@ -61,7 +61,7 @@ export class Equipo {
       hormigon: S({ map: t('hormigon.jpg'), normalMap: t('hormigon_n.jpg', false), roughness: 0.93, color: 0xf1ece2 }),
       galva: S({ map: t('galva.jpg'), metalness: 0.25, roughness: 0.55, color: 0xe6eaec }),
       tanque: S({ color: 0xa9adaa, roughness: 0.55, metalness: 0.15 }),
-      gab: S({ color: 0xc9c6bb, roughness: 0.55, normalMap: pin, normalScale: new THREE.Vector2(0.55, 0.55) }),
+      gab: S({ color: 0xaeafa6, roughness: 0.55, normalMap: pin, normalScale: new THREE.Vector2(0.55, 0.55) }),
       negro: S({ color: 0x17181a, roughness: 0.6 }), goma: S({ color: 0x0e0f10, roughness: 0.85 }), cable: S({ color: 0x121315, roughness: 0.55 }),
       silicona: S({ color: 0x8d9398, roughness: 0.6 }), porcelana: S({ color: 0x9a9fa3, roughness: 0.35 }), epoxi: S({ color: 0x33363a, roughness: 0.6 }), descargador: S({ color: 0x191b1f, roughness: 0.55 }),
       acero: S({ color: 0xc9ccce, metalness: 1, roughness: 0.28 }), cobre: S({ color: 0xa8643c, metalness: 0.9, roughness: 0.4 }), alu: S({ color: 0xbfc3c6, metalness: 0.9, roughness: 0.42 }),
@@ -266,19 +266,22 @@ export class Equipo {
       for (let i = 0; i < 46; i++) if ((i * 7919) % 5 > 1) g.fillRect(70 + i * 5.4, 180, 3.6, 90); g.font = '30px Arial'; g.fillText('SN: 82100100', 70, 325); g.textAlign = 'center'; g.font = '34px Arial'; g.fillText('RECLOSER CONTROL CUBICLE', 670, 200); g.fillText('RC5_4', 670, 255); g.fillText('24.11.2020', 670, 325);
     });
     plano(0.112, 0.094, 840, 705, 0.048, 0.378, (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#d5d6d6'); gr.addColorStop(0.5, '#f3f3f2'); gr.addColorStop(1, '#bfc1c2'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#c6c8c9'); gr.addColorStop(0.5, '#dcdddd'); gr.addColorStop(1, '#b4b7b9'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       for (const [x, y] of [[50, 50], [790, 50], [50, 655], [790, 655]]) { g.fillStyle = '#777'; g.beginPath(); g.arc(x, y, 26, 0, 7); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); }
       tel(g, 175, 62, 80, '#222'); g.fillStyle = '#1d1d1d'; g.font = '700 56px Arial'; g.fillText('TAVRIDA ELECTRIC', 245, 82, 480); g.font = '700 33px Arial'; g.fillText('Gabinete de Control de Reconectador RC5_4', 60, 142, 720);
       const f = [['Tensión nominal de alimentación, Ua (V)', '85-265 CA / 110-220 CC'], ['Frecuencia nominal, Fa (Hz)', '50/60'], ['Consumo, (VA)', 'máx 75'], ['Peso, (kg)', '44'], ['Grado de Protección', 'IP 65'], ['Año de fabricación', '2020']];
       f.forEach(([a, b], i) => { const yy = 166 + i * 68; g.fillRect(40, yy, 760, 5); g.font = '700 28px Arial'; g.textAlign = 'left'; g.fillText(a, 50, yy + 44, 440); g.textAlign = 'center'; g.fillText(b, 655, yy + 44, 280); }); g.fillRect(40, 574, 760, 5); g.fillRect(510, 166, 6, 410); g.font = '700 32px Arial'; g.fillText('IEEE C37.60/IEC 62271-111', 420, 630);
-    }, { metalness: 0.55, roughness: 0.32 });
+    }, { metalness: 0.15, roughness: 0.42 });
     const cinta = (txt, ww, x, y) => plano(ww, 0.021, Math.round(ww * 7000), 147, x, y, (g, w, h) => { g.fillStyle = '#f0efeb'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1c1c'; g.font = '64px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 2, w - 30); });
     cinta('ENTRADA CA1  ENTRADA CA2  BATERÍA', 0.132, -0.158, 0.262); cinta('TOMACORRIENTE', 0.062, 0.018, 0.262); cinta('DPS', 0.05, 0.128, 0.262); cinta('FUSIBLES', 0.052, 0.182, 0.262);
     plano(0.075, 0.05, 480, 320, 0.17, 0.075, (g) => { g.fillStyle = '#f2b90d'; g.fillRect(0, 0, 480, 320); g.fillStyle = '#111'; g.beginPath(); g.moveTo(110, 40); g.lineTo(200, 200); g.lineTo(20, 200); g.fill(); g.fillStyle = '#f2b90d'; g.beginPath(); g.moveTo(118, 82); g.lineTo(90, 135); g.lineTo(112, 135); g.lineTo(98, 184); g.lineTo(136, 118); g.lineTo(112, 118); g.fill(); g.fillStyle = '#111'; g.font = '900 52px Arial'; g.fillText('RIESGO', 218, 110); g.fillText('ELÉCTRICO', 218, 170, 245); g.font = '34px Arial'; g.fillText('Solo personal autorizado', 24, 270); });
     // tomacorriente, DPS y fusibles
     const M = this.M; this.caja(0.115, 0.062, 0.003, M.gab, V(0.03, 0.198, 0.001), p, 0.001); this.caja(0.036, 0.034, 0.012, M.negro, V(0.018, 0.2, 0.004), p, 0.003);
-    for (const x of [-0.008, 0.008]) this.caja(0.0025, 0.009, 0.002, new THREE.MeshBasicMaterial({ color: 0 }), V(0.018 + x, 0.199, 0.0101), p, 0); 
-    for (const i of [0, 1]) { this.caja(0.0175, 0.075, 0.03, M.blanco, V(0.108 + i * 0.018, 0.2, 0.012), p, 0.002); this.caja(0.010, 0.016, 0.002, new THREE.MeshStandardMaterial({ color: 0x40598f, roughness: 0.3 }), V(0.108 + i * 0.018, 0.198, 0.0275), p, 0.0005); }
+    const hueco = new THREE.MeshBasicMaterial({ color: 0 }); for (const x of [-0.007, 0.007]) this.caja(0.0032, 0.0095, 0.002, hueco, V(0.018 + x, 0.195, 0.0101), p, 0); this.cil(0.003, 0.002, hueco, V(0.018, 0.208, 0.0101), p, 14).rotation.x = 1.57;
+    this.caja(0.026, 0.004, 0.012, M.blanco, V(-0.165, 0.735, 0.006), p, 0.001); this.caja(0.004, 0.02, 0.004, M.blanco, V(-0.176, 0.744, 0.004), p, 0.001); // gancho de la puerta
+    this.caja(0.036, 0.05, 0.03, M.blanco, V(0.196, 0.2, 0.012), p, 0.002); // tapa de reserva
+    const dps = lienzo(140, 300, (g) => { g.fillStyle = '#e9e8e3'; g.fillRect(0, 0, 140, 300); g.fillStyle = '#26282b'; g.font = '900 25px Arial'; g.fillText('GENERICA', 5, 34, 130); g.fillRect(5, 44, 130, 18); g.font = '17px Arial'; ['Uc 230 V~  50 Hz', 'In 10 kA (8/20)', 'Imax 40 kA (8/20)', 'Up 1.8 kV'].forEach((q, i) => g.fillText(q, 5, 88 + i * 24, 130)); }); 
+    for (const i of [0, 1]) { this.caja(0.0175, 0.075, 0.03, M.blanco, V(0.108 + i * 0.018, 0.2, 0.012), p, 0.002); this.malla(new THREE.PlaneGeometry(0.0163, 0.035), new THREE.MeshStandardMaterial({ map: dps, roughness: 0.5 }), V(0.108 + i * 0.018, 0.2185, 0.0273), p, false); this.caja(0.010, 0.016, 0.002, new THREE.MeshStandardMaterial({ color: 0x40598f, roughness: 0.3 }), V(0.108 + i * 0.018, 0.198, 0.0275), p, 0.0005); }
     for (const i of [0, 1]) { this.caja(0.0175, 0.075, 0.034, M.negro, V(0.150 + i * 0.018, 0.2, 0.014), p, 0.002); this.caja(0.008, 0.005, 0.002, new THREE.MeshStandardMaterial({ color: 0xff3010, emissive: 0xff2a08, emissiveIntensity: 1.2 }), V(0.150 + i * 0.018, 0.185, 0.0315), p, 0); }
   }
 
@@ -287,16 +290,16 @@ export class Equipo {
     const k = 2.4, W = Math.round(FX * k), H = Math.round(FY * k);
     const t = lienzo(W, H, (g) => {
       g.scale(k, k);
-      let gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, '#0e7a50'); gr.addColorStop(1, '#0a6a44'); g.fillStyle = gr; g.fillRect(0, 0, FX, FY);
-      gr = g.createLinearGradient(0, 0, 0, 175); gr.addColorStop(0, '#a9aebb'); gr.addColorStop(1, '#9a9fad'); g.fillStyle = gr; g.fillRect(0, 0, FX, 172);
+      let gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, '#056b4c'); gr.addColorStop(1, '#045a40'); g.fillStyle = gr; g.fillRect(0, 0, FX, FY);
+      gr = g.createLinearGradient(0, 0, 0, 175); gr.addColorStop(0, '#a6adc4'); gr.addColorStop(1, '#9aa1b8'); g.fillStyle = gr; g.fillRect(0, 0, FX, 172);
       g.fillStyle = '#d5dad9'; for (let i = 0; i < 11; i++) { const a = 1.4 + i * 0.55; g.fillRect(0, 178 + i * 13.6, FX, Math.max(0.8, 6.5 - a)); }
-      g.fillStyle = '#0c7049'; g.fillRect(108, 178, 480, 152);
+      g.fillStyle = '#056649'; g.fillRect(108, 178, 480, 152); g.fillStyle = '#d5dad9'; g.fillRect(0, 336, FX, 1);
       const T = (s, x, y, z = 13.5, al = 'center', c = '#fff', w = 700) => { g.fillStyle = c; g.font = `${w} ${z}px Arial, Helvetica, sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, x, y); };
       const o = '#14171c'; T('Malf.', 31, 54, 14, 'center', o); T('Alarma', 88, 54, 14, 'center', o); T('Bloqueo', 165, 55, 14, 'center', o); T('Prot. Activa', 245, 55, 14, 'center', o); T('Local', 321, 56, 14, 'center', o); T('Remoto', 382, 56, 14, 'center', o); T('Cerrado', 494, 56, 14, 'center', o); T('Abierto', 641, 56, 14, 'center', o);
       T('Presionar para Probar', 177, 363); T('Presionar para Ajustar', 181, 446);
       for (const [x, y] of [[159, 520], [161, 597], [162, 673], [483, 522], [483, 600], [481, 676]]) { T('On', x, y, 11.5); T('Off', x + 48, y, 11.5); }
       T('Protección', 217, 565, 14, 'left'); T('Falla a tierra', 217, 641, 14, 'left'); T('Falla Sensitiva', 217, 707, 14, 'left'); T('a Tierra', 217, 725, 14, 'left');
-      T('Religamento', 474, 565, 14, 'right'); T('Línea Viva', 474, 641, 14, 'right'); T('Grupo Activo', 474, 789, 14, 'right');
+      T('Religamento', 474, 565, 14, 'right'); T('Linea Viva', 474, 641, 14, 'right'); T('Grupo Activo', 474, 789, 14, 'right');
       g.fillStyle = 'rgba(190,225,205,.16)'; g.fillRect(368, 700, 110, 34); g.strokeStyle = 'rgba(230,255,240,.25)'; g.strokeRect(368, 700, 110, 34); T('Restauración Aut.', 473, 710, 11, 'right'); T('de Alimentación', 473, 724, 11, 'right');
       for (let i = 1; i <= 4; i++) T(String(i), 470 + (i - 1) * 22, 741, 11.5); T('USB', 190, 748, 13);
       this.tel(g, 273, 829, 22, '#fff'); T('TAVRIDA ELECTRIC', 294, 830, 16, 'left', '#fff', 600);
@@ -307,22 +310,22 @@ export class Equipo {
     // botones
     this.bot = {};
     const cap = (txt, cl) => lienzo(256, 256, (g) => {
-      const c = { v: ['#1d8a5d', '#0f6e47', '#fff'], r: ['#e23a36', '#c21f22', '#fff'], g: ['#d3d3db', '#b9b9c4', '#23262b'] }[cl];
+      const c = { v: ['#1d8a5d', '#0f6e47', '#fff'], r: ['#e23a36', '#c21f22', '#fff'], g: ['#cfcedb', '#bdbccb', '#101218'] }[cl];
       const q = g.createRadialGradient(110, 90, 10, 128, 128, 140); q.addColorStop(0, c[0]); q.addColorStop(1, c[1]); g.fillStyle = q; g.fillRect(0, 0, 256, 256); g.fillStyle = g.strokeStyle = c[2]; g.textAlign = 'center'; g.textBaseline = 'middle';
       if (txt === 'I') g.fillRect(114, 72, 28, 112);
       else if (txt === 'O') { g.lineWidth = 28; g.beginPath(); g.ellipse(128, 128, 50, 54, 0, 0, 7); g.stroke(); }
       else if (txt === '◐') { g.lineWidth = 12; g.beginPath(); g.arc(128, 128, 44, 0, 7); g.stroke(); g.beginPath(); g.arc(128, 128, 44, -Math.PI / 2, Math.PI / 2); g.fill(); }
-      else if (txt === 'ON|OFF') { g.font = '700 74px Arial'; g.fillText('ON', 128, 84); g.fillText('OFF', 128, 178); g.fillRect(40, 126, 176, 9); }
-      else { g.font = `700 ${txt.length > 4 ? 60 : txt.length > 3 ? 70 : 84}px Arial`; g.fillText(txt, 128, 132, 216); }
+      else if (txt === 'ON|OFF') { g.font = '700 86px Arial'; g.fillText('ON', 128, 82); g.fillText('OFF', 128, 180, 180); g.fillRect(28, 124, 200, 9); }
+      else { g.font = `700 ${txt.length > 4 ? 76 : txt.length > 3 ? 86 : 100}px Arial`; g.fillText(txt, 128, 132, 234); }
     });
     const esc = CPM.w / FX;
     for (const id in BOTONES) {
       const [px, py, r, txt, cl] = BOTONES[id], R = r * esc, [x, y] = aPanel(px, py), b = new THREE.Group(); b.position.set(x, y, 0.0015); G.add(b);
-      const aro = this.malla(new THREE.RingGeometry(R * 0.98, R * 1.09, 40), new THREE.MeshStandardMaterial({ color: cl === 'g' ? 0x1f2a2a : 0x3a4a44, roughness: 0.6 }), V(0, 0, 0.0003), b, false); aro.receiveShadow = true;
+      const aro = this.malla(new THREE.RingGeometry(R * 0.98, R * 1.08, 40), new THREE.MeshStandardMaterial({ color: 0x0b1013, roughness: 0.6 }), V(0, 0, 0.0003), b, false); aro.receiveShadow = true;
       const mv = new THREE.Group(); b.add(mv);
-      const pr = [[R, 0], [R, 0.0012], [R * 0.95, 0.0019], [R * 0.86, 0.0021]].map(([a, c]) => new THREE.Vector2(a, c));
-      const lat = this.malla(new THREE.LatheGeometry(pr, 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: { v: 0x0d6040, r: 0xb01c20, g: 0xa9a9b4 }[cl], roughness: 0.5, side: THREE.DoubleSide }), null, mv);
-      const tapa = this.malla(new THREE.CircleGeometry(R * 0.87, 40), new THREE.MeshStandardMaterial({ map: cap(txt, cl), roughness: 0.5 }), V(0, 0, 0.0021), mv, false); tapa.receiveShadow = true; void lat;
+      const pr = [[R, 0], [R, 0.0012], [R * 0.985, 0.0018], [R * 0.95, 0.0021]].map(([a, c]) => new THREE.Vector2(a, c));
+      const lat = this.malla(new THREE.LatheGeometry(pr, 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: { v: 0x0d6040, r: 0xb01c20, g: 0xb4b3c2 }[cl], roughness: 0.5, side: THREE.DoubleSide }), null, mv);
+      const tapa = this.malla(new THREE.CircleGeometry(R * 0.955, 40), new THREE.MeshStandardMaterial({ map: cap(txt, cl), roughness: 0.5 }), V(0, 0, 0.0021), mv, false); tapa.receiveShadow = true; void lat;
       this.regBoton(id, mv, x, y, new THREE.CircleGeometry(R * 1.15, 16), b);
     }
     // cruz de navegación: cuatro sectores
@@ -330,7 +333,7 @@ export class Equipo {
     for (const [id, a] of [['arriba', Math.PI / 2], ['izq', Math.PI], ['abajo', -Math.PI / 2], ['der', 0]]) {
       const da = 0.68, s = new THREE.Shape(); s.absarc(0, 0, R1, a - da, a + da, false); s.absarc(0, 0, R0, a + da * 0.88, a - da * 0.88, true); s.closePath();
       const b = new THREE.Group(); b.position.set(nx, ny, 0.0015); G.add(b); const mv = new THREE.Group(); b.add(mv);
-      this.malla(new THREE.ExtrudeGeometry(s, { depth: 0.0011, bevelEnabled: true, bevelSize: 0.0006, bevelThickness: 0.0005, bevelSegments: 2, curveSegments: 20 }), new THREE.MeshStandardMaterial({ color: 0xc6c6d0, roughness: 0.5 }), null, mv, false);
+      this.malla(new THREE.ExtrudeGeometry(s, { depth: 0.0011, bevelEnabled: true, bevelSize: 0.0006, bevelThickness: 0.0005, bevelSegments: 2, curveSegments: 20 }), new THREE.MeshStandardMaterial({ color: 0xc6c5d3, roughness: 0.5 }), null, mv, false);
       const f = new THREE.Shape(); f.moveTo(0.0022, 0); f.lineTo(-0.0013, 0.0021); f.lineTo(-0.0013, -0.0021); const rm = (R0 + R1) / 2, fl = this.malla(new THREE.ShapeGeometry(f), new THREE.MeshStandardMaterial({ color: 0x22252a }), V(Math.cos(a) * rm, Math.sin(a) * rm, 0.0019), mv, false); fl.rotation.z = a;
       this.regBoton(id, mv, nx + Math.cos(a) * rm, ny + Math.sin(a) * rm, new THREE.CircleGeometry(R1 * 0.36, 12), G, true);
     }
@@ -342,9 +345,9 @@ export class Equipo {
       this.led[l] = { m, h, c };
     }
     // pantalla
-    const cl = this.lcdC = document.createElement('canvas'); cl.width = 720; cl.height = 200; const tx = this.lcdT = new THREE.CanvasTexture(cl); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const cl = this.lcdC = document.createElement('canvas'); cl.width = 760; cl.height = 228; const tx = this.lcdT = new THREE.CanvasTexture(cl); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
     const [ax, ay] = aPanel(118, 191), [bx, by] = aPanel(578, 329), lw = bx - ax, lh = ay - by;
-    this.caja(lw + 0.004, lh + 0.004, 0.003, this.M.negro, V((ax + bx) / 2, (ay + by) / 2, 0.0012), G, 0.001);
+    this.caja(lw + 0.0016, lh + 0.0016, 0.003, new THREE.MeshStandardMaterial({ color: 0x1c4a16, roughness: 0.5 }), V((ax + bx) / 2, (ay + by) / 2, 0.0012), G, 0.001);
     this.lcdM = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.25, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0 });
     this.malla(new THREE.PlaneGeometry(lw, lh), this.lcdM, V((ax + bx) / 2, (ay + by) / 2, 0.0031), G, false).receiveShadow = true;
     const [ux, uy] = aPanel(189, 806); this.usbPos = [ux, uy];
@@ -356,12 +359,12 @@ export class Equipo {
 
   llaves(p) { // térmicas: Entrada CA1, Entrada CA2 y Batería
     const M = this.M, x0 = -0.215, y = 0.2; this.tmP = {};
-    const cara = (lbl) => lienzo(140, 300, (g) => { g.fillStyle = '#e9e8e3'; g.fillRect(0, 0, 140, 300); g.fillStyle = '#1f57a8'; g.font = '900 30px Arial'; g.fillText('HYUNDAI', 6, 44, 128); g.fillStyle = '#333'; g.font = '700 22px Arial'; g.fillText(lbl, 6, 74, 128); g.fillStyle = '#777'; g.fillRect(10, 270, 120, 3); });
+    const cara = (lbl) => lienzo(140, 300, (g) => { g.fillStyle = '#e9e8e3'; g.fillRect(0, 0, 140, 300); g.fillStyle = '#1f57a8'; g.fillStyle = '#0f6fc0'; g.font = '900 34px Arial'; g.fillText('HYUNDAI', 4, 44, 132); g.fillStyle = '#333'; g.font = '700 22px Arial'; g.fillText(lbl, 6, 74, 128); g.fillStyle = '#777'; g.fillRect(10, 270, 120, 3); });
     let i = 0;
     for (const [k, polos] of [['ca1', 2], ['ca2', 2], ['bat', 1]]) {
       const G = new THREE.Group(); G.position.set(x0 + (i + polos / 2) * 0.0178, y, 0); p.add(G); i += polos;
       this.caja(0.0178 * polos - 0.0006, 0.082, 0.026, M.blanco, V(0, 0, 0.012), G, 0.002); this.caja(0.0178 * polos - 0.0006, 0.044, 0.014, M.blanco, V(0, 0, 0.029), G, 0.002);
-      for (let q = 0; q < polos; q++) { const xx = (q - (polos - 1) / 2) * 0.0178; this.malla(new THREE.PlaneGeometry(0.0165, 0.0175), new THREE.MeshStandardMaterial({ map: cara(k === 'bat' ? 'HGD 63N C16' : 'HGD 63M'), roughness: 0.5 }), V(xx, 0.031, 0.0253), G, false); this.caja(0.012, 0.024, 0.002, M.negro, V(xx, 0.0, 0.0355), G, 0.0008); }
+      for (let q = 0; q < polos; q++) { const xx = (q - (polos - 1) / 2) * 0.0178; this.malla(new THREE.PlaneGeometry(0.0165, 0.0175), new THREE.MeshStandardMaterial({ map: cara(k === 'bat' ? 'HGD 63N C16' : 'HGD 63M'), roughness: 0.5 }), V(xx, 0.031, 0.0253), G, false); this.caja(0.012, 0.024, 0.002, M.negro, V(xx, 0.0, 0.0355), G, 0.0008); this.malla(new THREE.PlaneGeometry(0.011, 0.006), new THREE.MeshStandardMaterial({ map: this.ion ??= lienzo(110, 60, (g) => { g.fillStyle = '#17181a'; g.fillRect(0, 0, 110, 60); g.fillStyle = '#e8e8e8'; g.font = '700 34px Arial'; g.fillText('I-ON', 18, 42, 76); }), roughness: 0.5 }), V(xx, -0.008, 0.0367), G, false); }
       const pal = new THREE.Group(); pal.position.set(0, 0, 0.033); G.add(pal);
       for (let q = 0; q < polos; q++) this.caja(0.0095, 0.010, 0.020, M.negro, V((q - (polos - 1) / 2) * 0.0178, 0, 0.010), pal, 0.002);
       if (polos > 1) this.caja(0.0178 * polos - 0.001, 0.007, 0.008, M.negro, V(0, 0.001, 0.0185), pal, 0.002);
@@ -372,9 +375,9 @@ export class Equipo {
 
   usb(p) {
     const M = this.M, G = new THREE.Group(); G.position.set(CPM.x + this.usbPos[0], CPM.y - GAB.y + this.usbPos[1], 0.0025); p.add(G); this.usbG = G;
-    this.caja(0.0245, 0.0275, 0.002, M.acero, V(0, 0, 0.0005), G, 0.0006); for (const s of [-1, 1]) this.cil(0.0017, 0.001, M.acero, V(s * 0.0092, 0.003, 0.002), G, 10).rotation.x = 1.57;
+    this.caja(0.0245, 0.0275, 0.002, M.acero, V(0, 0, 0.0005), G, 0.0006); for (const s of [-1, 1]) this.cil(0.0021, 0.0014, M.galva, V(s * 0.0097, 0.004, 0.0022), G, 10).rotation.x = 1.57;
     this.caja(0.0118, 0.0108, 0.0016, M.negro, V(0, 0.004, 0.0013), G, 0.0006); this.caja(0.0055, 0.003, 0.002, M.blanco, V(0, 0.0045, 0.0014), G, 0.0003);
-    const t = this.usbTapa = new THREE.Group(); t.position.set(0, 0.0125, 0.0022); G.add(t); this.caja(0.0185, 0.0205, 0.0022, M.goma, V(0, -0.0095, 0.0008), t, 0.001); this.caja(0.006, 0.0022, 0.003, M.goma, V(0, -0.019, 0.0018), t, 0.0008);
+    const t = this.usbTapa = new THREE.Group(); t.position.set(0, 0.0125, 0.0022); G.add(t); this.caja(0.0125, 0.0155, 0.0018, M.blanco, V(0, -0.0105, 0.0008), t, 0.0008); this.caja(0.0108, 0.0050, 0.0026, M.goma, V(0, -0.0012, 0.001), t, 0.0008); this.caja(0.005, 0.0018, 0.0026, M.blanco, V(0, -0.0176, 0.0016), t, 0.0006);
     const f = this.usbFicha = new THREE.Group(); G.add(f); this.caja(0.0098, 0.0095, 0.010, M.acero, V(0, 0.004, 0.004), f, 0.001); this.caja(0.0145, 0.0145, 0.026, M.negro, V(0, 0.004, 0.021), f, 0.003); this.cil(0.0035, 0.012, M.negro, V(0, 0.004, 0.039), f, 10).rotation.x = 1.57; f.visible = false;
     const z = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.034, 0.02), new THREE.MeshBasicMaterial({ visible: false })); z.position.z = 0.008; G.add(z); z.userData.accion = 'usb'; this.tocables.push(z);
   }
@@ -428,27 +431,30 @@ export class Equipo {
   extender(f) { this.perL = 1.75 + 3 * 1.62 * f; this.perT.forEach((o, i) => { o.position.y = i * 1.62 * f; }); this.perC.position.y = this.perL; }
 
   // ----- pantalla LCD (aspecto de matriz de puntos) -----
-  dibujarLcd() {
-    const g = this.lcdC.getContext('2d'), W = 720, H = 200, c = this.c, vivo = c.energia !== 'off' && c.habilitado;
-    g.fillStyle = vivo ? '#a9dc22' : '#8d967e'; g.fillRect(0, 0, W, H); this.lcdM.emissiveIntensity = vivo ? 0.38 : 0;
+  dibujarLcd() { // distribución y marco según la foto del instructivo y las figuras 37 y 38 del manual
+    const g = this.lcdC.getContext('2d'), M = 20, W = 720, H = 188, c = this.c, vivo = c.energia !== 'off' && c.habilitado, fondo = '#7fc400';
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = vivo ? '#a4f000' : '#c3c9bd'; g.fillRect(0, 0, 760, 228); g.translate(M, M); g.fillStyle = vivo ? fondo : '#b6bcb0'; g.fillRect(0, 0, W, H); this.lcdM.emissiveIntensity = vivo ? 0.8 : 0; this.lcdM.color.setScalar(vivo ? 0.16 : 1);
     if (vivo) {
-      const k = 0.7 + 0.3 * c.contraste, tin = `rgba(12,26,2,${k})`; g.fillStyle = tin; g.textBaseline = 'middle';
-      const F = (z, w = 700) => (g.font = `${w} ${z}px "Courier New", "Liberation Mono", monospace`), linea = (y) => g.fillRect(6, y, W - 12, 3);
-      const tit = (t) => { F(29); g.textAlign = 'center'; g.fillText(t, W / 2, 21, 560); linea(39); F(20); g.textAlign = 'left'; g.fillText('TEL', 12, 21); };
+      const tin = `rgba(14,30,0,${0.55 + 0.45 * c.contraste})`; g.fillStyle = g.strokeStyle = tin; g.textBaseline = 'middle';
+      const F = (z, w = 700) => (g.font = `${w} ${z}px "Courier New", "Liberation Mono", monospace`), linea = (y) => g.fillRect(0, y, W, 3);
+      const puerta = () => { g.fillRect(676, 4, 16, 28); g.lineWidth = 3; g.strokeRect(676, 4, 24, 28); g.fillRect(702, 9, 14, 3); g.fillRect(708, 4, 3, 13); };
+      const llave = () => { g.lineWidth = 5; g.beginPath(); g.arc(698, 8, 8, 0.2, Math.PI - 0.2); g.stroke(); g.fillRect(695, 14, 6, 20); };
+      const tit = (t, icono = puerta) => { F(31); g.textAlign = 'center'; g.fillText(t, W / 2, 19, 560); linea(38); this.tel(g, 28, 18, 30, tin); g.fillStyle = g.strokeStyle = tin; icono(); };
       if (c.energia === 'arrancando' || c.energia === 'apagando') {
-        tit(c.energia === 'arrancando' ? 'RC5_4' : 'MMI notificación'); F(27); g.textAlign = 'center'; g.fillText(c.energia === 'arrancando' ? 'Iniciando el sistema...' : 'Apagando el control...', W / 2, 88);
-        g.strokeStyle = tin; g.lineWidth = 3; g.strokeRect(110, 122, 500, 26); g.fillRect(115, 127, 490 * Math.min(1, c.t / (c.energia === 'arrancando' ? 30 : 4)), 16);
+        const ini = c.energia === 'arrancando'; tit(ini ? 'RC5_4' : 'MMI notificación'); F(27); g.textAlign = 'center'; g.fillText(ini ? 'Iniciando el sistema...' : 'Apagando el control...', W / 2, 82);
+        g.lineWidth = 3; g.strokeRect(110, 116, 500, 26); g.fillRect(115, 121, 490 * Math.min(1, c.t / (ini ? 30 : 4)), 16);
       } else if (c.aviso) {
-        tit(c.aviso.titulo); F(26); g.textAlign = 'center'; const p = c.aviso.texto.split(' '); let l = '', y = 74; for (const w of p) { if ((l + ' ' + w).length > 34) { g.fillText(l, W / 2, y); y += 31; l = w; } else l = l ? l + ' ' + w : w; } g.fillText(l, W / 2, y);
-        g.fillRect(20, 162, 330, 30); g.fillStyle = '#b9ea2e'; F(23); g.fillText('OK', 185, 178); g.fillStyle = tin; g.fillText('Cancelar', 535, 178);
+        tit(c.aviso.titulo); F(26); g.textAlign = 'center'; const L = []; let l = ''; for (const w of c.aviso.texto.split(' ')) { if ((l + ' ' + w).length > 38) { L.push(l); l = w; } else l = l ? l + ' ' + w : w; } L.push(l);
+        L.forEach((q, i) => g.fillText(q, W / 2, 98 + (i - (L.length - 1) / 2) * 30)); linea(157);
+        g.fillRect(0, 160, W / 2, 28); g.fillText('Cancelar', W * 0.75, 175); g.fillStyle = fondo; g.fillText('OK', W / 4, 175);
       } else {
-        const m = c.menu(), n = 4, d = Math.max(0, Math.min(c.sel - 1, m.filas.length - n)); tit(m.titulo);
-        const sel = c.pantalla.at(-1) !== 'inicio'; F(24);
-        m.filas.slice(d, d + n).forEach((f, i) => { const y = 58 + i * 29, act = sel && d + i === c.sel; g.fillStyle = tin; if (act) { g.fillRect(8, y - 13, W - 36, 27); g.fillStyle = '#b9ea2e'; } const [a, b] = f.split('|'); g.textAlign = 'left'; g.fillText(a, 16, y, b ? 430 : 670); if (b) { g.textAlign = 'right'; g.fillText(b, W - 36, y, 270); } });
-        g.fillStyle = tin; if (m.filas.length > n) { g.strokeStyle = tin; g.lineWidth = 2; g.strokeRect(W - 20, 46, 12, 112); g.fillRect(W - 18, 48 + 108 * d / m.filas.length, 8, 108 * n / m.filas.length); }
-        linea(168); F(21); g.textAlign = 'center'; const h = new Date(); g.fillText(h.toLocaleDateString('es-PY', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + h.toLocaleTimeString('es-PY', { hour12: false }), W / 2, 185);
+        const m = c.menu(), n = 4, d = Math.max(0, Math.min(c.sel - 1, m.filas.length - n)), donde = c.pantalla.at(-1); tit(m.titulo, donde === 'ajustes' ? llave : puerta);
+        F(25); m.filas.slice(d, d + n).forEach((f, i) => { const y = 56 + i * 29, act = donde !== 'inicio' && d + i === c.sel; g.fillStyle = tin; if (act) { g.fillRect(0, y - 14, W - 18, 28); g.fillStyle = fondo; } const [a, b] = f.split('|'); g.textAlign = 'left'; g.fillText(a, 8, y, b ? 430 : 685); if (b) { g.textAlign = 'right'; g.fillText(b, W - 26, y, 270); } });
+        g.fillStyle = tin; if (donde !== 'inicio') { g.fillRect(W - 8, 41, 3, 119); g.fillRect(W - 12, 43 + 104 * c.sel / Math.max(1, m.filas.length - 1), 11, 11); }
+        linea(160); F(23); g.textAlign = 'center'; const h = new Date(), k = (o) => h.toLocaleDateString('es-PY', o).replace('.', ''), dd = (v) => String(v).padStart(2, '0');
+        g.fillText(`${k({ weekday: 'short' })} ${h.getDate()} ${k({ month: 'short' })} ${h.getFullYear()} ${dd(h.getHours() % 12 || 12)}:${dd(h.getMinutes())}:${dd(h.getSeconds())} ${h.getHours() < 12 ? 'am' : 'pm'}`, W / 2, 176);
       }
-      g.fillStyle = 'rgba(185,234,46,.30)'; for (let x = 0; x < W; x += 3) g.fillRect(x, 0, 0.8, H); for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 0.8);
+      g.fillStyle = 'rgba(127,196,0,.28)'; for (let x = 0; x < W; x += 3) g.fillRect(x, 0, 0.8, H); for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 0.8);
     }
     this.lcdT.needsUpdate = true;
   }
@@ -465,7 +471,7 @@ export class Equipo {
   }
 
   refrescar() {
-    const l = this.c.luces(); for (const k in this.led) { const o = this.led[k]; o.m.emissiveIntensity = l[k] ? (o.c === 'a' ? 0.95 : 1.15) : 0; o.m.color.set(l[k] ? 0x402010 : 0x3a3534); o.h.visible = !!l[k]; }
+    const l = this.c.luces(); for (const k in this.led) { const o = this.led[k]; o.m.emissiveIntensity = l[k] ? (o.c === 'a' ? 1.25 : 1.3) : 0; o.m.color.set(l[k] ? (o.c === 'a' ? 0x6a4a10 : 0x4a1a10) : 0x3a3534); o.h.visible = !!l[k]; }
     this.dibujarLcd(); if (this.nb.visible) this.dibujarNotebook();
   }
 

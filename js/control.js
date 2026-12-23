@@ -235,12 +235,13 @@ export class Control {
     const M = this.mediciones();
     switch (this.pantalla.at(-1)) {
       case 'principal': return {
-        titulo: 'Menú principal', filas: ['Datos de indicación', 'Datos de control', 'Ajustes', 'Registro de eventos', 'Registro de fallas'],
-        destinos: ['indicacion', 'control', 'ajustes', 'eventos', 'fallas'] };
+        titulo: 'Menú principal', filas: ['Datos de indicación', 'Datos de control', 'Ajustes'],
+        destinos: ['indicacion', 'control', 'ajustes'] };
       case 'indicacion': return { titulo: 'Datos de indicación', filas: [
         `Ia ${M.Ia.toFixed(0)} A|Uab ${M.Uab.toFixed(1)} kV`, `Ib ${M.Ib.toFixed(0)} A|Ubc ${M.Ubc.toFixed(1)} kV`,
         `Ic ${M.Ic.toFixed(0)} A|Uca ${M.Uca.toFixed(1)} kV`, `In ${M.In.toFixed(0)} A|F ${M.f.toFixed(1)} Hz`,
-        `Entrada CA1|${oo(this.tm.ca1)}`, `Entrada CA2|${oo(this.tm.ca2)}`, `Batería|${oo(this.tm.bat)}`] };
+        `Entrada CA1|${oo(this.tm.ca1)}`, `Entrada CA2|${oo(this.tm.ca2)}`, `Batería|${oo(this.tm.bat)}`, 'Registro de eventos', 'Registro de fallas'],
+        destinos: { 7: 'eventos', 8: 'fallas' } };
       case 'control': return { titulo: 'Datos de control', filas: [
         `Modo de control|${this.modo === 'L' ? 'Local' : 'Remoto'}`, `Protección|${oo(this.prot)}`, `Falla a tierra|${oo(this.ef)}`,
         `Falla sensitiva|${oo(this.sef)}`, `Religamento|${oo(this.ar)}`, `Línea viva|${oo(this.hl)}`, `ABR|${oo(this.abr)}`, `Grupo activo|${this.grupo}`] };
